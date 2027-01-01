@@ -13,7 +13,7 @@ require_once __DIR__ . '/../includes/storefront_db.php';
 
 header('Content-Type: application/json');
 
-if (!is_logged_in()) {
+if (!is_authenticated()) {
     http_response_code(401);
     echo json_encode(['success' => false, 'error' => 'Unauthorized']);
     exit;
