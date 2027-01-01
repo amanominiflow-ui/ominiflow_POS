@@ -364,6 +364,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (isset($_POST['announcement_text_color'])) $saveData['announcement_text_color'] = $_POST['announcement_text_color'];
             if (isset($_POST['submenu_bg_color'])) $saveData['submenu_bg_color'] = $_POST['submenu_bg_color'];
             if (isset($_POST['submenu_text_color'])) $saveData['submenu_text_color'] = $_POST['submenu_text_color'];
+            if (isset($_POST['header_text_color'])) $saveData['header_text_color'] = $_POST['header_text_color'];
         }
 
         $res = save_mobile_store_settings($bid, $saveData, $_FILES);

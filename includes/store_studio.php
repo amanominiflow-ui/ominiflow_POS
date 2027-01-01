@@ -1416,6 +1416,26 @@ function studio_cat_placeholder(): string {
                             </div>
 
                             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">
+                                <div class="st-sec-title" style="margin-bottom:8px;">Main Navbar Color Theme</div>
+                                <div class="st-color-grid">
+                                    <div class="st-color-card">
+                                        <span>Main Navbar Bg Color</span>
+                                        <div class="st-color-row">
+                                            <input type="color" id="layoutHdrBgColor" value="<?= e($headerColor) ?>" oninput="syncMainNavbarColors(this.value, null)">
+                                            <input type="text" class="st-input st-hex" name="header_color" id="layoutHdrBgHex" value="<?= e(strtoupper($headerColor)) ?>" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){syncMainNavbarColors(this.value, null)}">
+                                        </div>
+                                    </div>
+                                    <div class="st-color-card">
+                                        <span>Main Navbar Text Color</span>
+                                        <div class="st-color-row">
+                                            <input type="color" id="layoutHdrFgColor" value="<?= e($headerText) ?>" oninput="syncMainNavbarColors(null, this.value)">
+                                            <input type="text" class="st-input st-hex" name="header_text_color" id="layoutHdrFgHex" value="<?= e(strtoupper($headerText)) ?>" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){syncMainNavbarColors(null, this.value)}">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">
                                 <div class="st-sec-title" style="margin-bottom:8px;">Submenu Navbar Color Theme</div>
                                 <div class="st-color-grid">
                                     <div class="st-color-card">
@@ -2390,6 +2410,21 @@ async function toggleSubmenuBarVisibility(checked) {
             renderSubmenuPreviewBar();
         }
     } catch (e) {}
+}
+function syncMainNavbarColors(bg, fg) {
+    const head = document.getElementById('stPhHead');
+    if (bg) {
+        const up = bg.toUpperCase();
+        ['layoutHdrBgColor', 'hdrPicker'].forEach(id => { const el = document.getElementById(id); if (el) el.value = bg; });
+        ['layoutHdrBgHex', 'hdrHex'].forEach(id => { const el = document.getElementById(id); if (el) el.value = up; });
+        if (head) head.style.background = bg;
+    }
+    if (fg) {
+        const up = fg.toUpperCase();
+        ['layoutHdrFgColor', 'hdrTextPicker'].forEach(id => { const el = document.getElementById(id); if (el) el.value = fg; });
+        ['layoutHdrFgHex', 'hdrTextHex'].forEach(id => { const el = document.getElementById(id); if (el) el.value = up; });
+        if (head) head.style.color = fg;
+    }
 }
 function updateAnnouncementPreview() {
     const show = document.getElementById('layoutShowAnn')?.checked;
