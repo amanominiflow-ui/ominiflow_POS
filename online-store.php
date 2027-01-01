@@ -356,6 +356,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $saveData['remove_home_hero_banner_5'] = !empty($_POST['remove_home_hero_banner_5']);
             if (isset($_POST['home_hero_autoplay'])) $saveData['home_hero_autoplay'] = !empty($_POST['home_hero_autoplay']);
             if (isset($_POST['home_hero_autoplay_speed'])) $saveData['home_hero_autoplay_speed'] = (int)$_POST['home_hero_autoplay_speed'];
+            if (isset($_POST['home_hero_banner_size'])) $saveData['home_hero_banner_size'] = $_POST['home_hero_banner_size'];
+            if (isset($_POST['home_hero_banner_height'])) $saveData['home_hero_banner_height'] = (int)$_POST['home_hero_banner_height'];
+            $saveData['show_announcement_bar'] = !empty($_POST['show_announcement_bar']);
+            if (isset($_POST['announcement_text'])) $saveData['announcement_text'] = $_POST['announcement_text'];
+            if (isset($_POST['announcement_bg_color'])) $saveData['announcement_bg_color'] = $_POST['announcement_bg_color'];
+            if (isset($_POST['announcement_text_color'])) $saveData['announcement_text_color'] = $_POST['announcement_text_color'];
         }
 
         $res = save_mobile_store_settings($bid, $saveData, $_FILES);

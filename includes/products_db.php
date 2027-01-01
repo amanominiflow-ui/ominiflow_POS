@@ -934,6 +934,8 @@ function collect_product_form_data(): array {
         'is_trending' => !empty($_POST['is_trending']) ? 1 : 0,
         'show_on_store' => isset($_POST['show_on_store']) ? (!empty($_POST['show_on_store']) ? 1 : 0) : 0,
         'delivery_charge' => max(0.0, (float) ($_POST['delivery_charge'] ?? 0.00)),
+        'submenu_ids' => array_map('intval', (array) ($_POST['submenu_ids'] ?? [])),
+        'submenu_ids_submitted' => !empty($_POST['submenu_ids_submitted']),
         'remove_image_ids' => array_map('intval', (array) ($_POST['remove_image_ids'] ?? [])),
         'remove_video' => !empty($_POST['remove_video']),
         'video_url' => trim((string) ($_POST['video_url'] ?? '')),
@@ -1245,6 +1247,13 @@ function save_product(array $data, ?array $file = null, ?int $id = null, ?int $u
 
         remember_product_brand('brand', (string) ($fields['brand'] ?? ''));
         remember_product_brand('manufacturer', (string) ($fields['manufacturer'] ?? ''));
+
+        if (!empty($data['submenu_ids_submitted']) || array_key_exists('submenu_ids', $data)) {
+            if (!function_exists('save_product_submenus')) {
+                require_once __DIR__ . '/storefront_db.php';
+            }
+            save_product_submenus($productId, (array) ($data['submenu_ids'] ?? []), $bid);
+        }
 
         // Save variant attributes and generate variant combos
         if ($productType === 'variable' && !empty($data['variant_attributes'])) {

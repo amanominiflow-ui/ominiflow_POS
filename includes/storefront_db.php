@@ -207,6 +207,38 @@ function ensure_online_store_schema(): void {
     add_schema_column_if_missing($db, 'mobile_store_settings', 'home_hero_banner_link_5', "VARCHAR(255) NULL");
     add_schema_column_if_missing($db, 'mobile_store_settings', 'home_hero_autoplay', "TINYINT(1) NOT NULL DEFAULT 1");
     add_schema_column_if_missing($db, 'mobile_store_settings', 'home_hero_autoplay_speed', "INT NOT NULL DEFAULT 4000");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'home_hero_banner_size', "VARCHAR(20) NOT NULL DEFAULT 'auto'");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'home_hero_banner_height', "INT NOT NULL DEFAULT 360");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'show_submenus', "TINYINT(1) NOT NULL DEFAULT 1");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'submenus_seeded', "TINYINT(1) NOT NULL DEFAULT 0");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'show_announcement_bar', "TINYINT(1) NOT NULL DEFAULT 1");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'announcement_text', "TEXT NULL");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'announcement_bg_color', "VARCHAR(16) NOT NULL DEFAULT '#000000'");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'announcement_text_color', "VARCHAR(16) NOT NULL DEFAULT '#ffffff'");
+
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS `storefront_submenus` (
+            `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            `business_id` INT UNSIGNED NOT NULL,
+            `parent_id` INT UNSIGNED NULL DEFAULT NULL,
+            `name` VARCHAR(100) NOT NULL,
+            `link_url` VARCHAR(255) NULL DEFAULT NULL,
+            `sort_order` INT NOT NULL DEFAULT 0,
+            `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX `idx_sf_submenus_biz` (`business_id`, `parent_id`, `sort_order`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS `product_submenus` (
+            `product_id` INT UNSIGNED NOT NULL,
+            `submenu_id` INT UNSIGNED NOT NULL,
+            `business_id` INT UNSIGNED NOT NULL,
+            PRIMARY KEY (`product_id`, `submenu_id`),
+            INDEX `idx_prod_submenus_sub` (`business_id`, `submenu_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
 
     $db->exec("
         CREATE TABLE IF NOT EXISTS `storefront_subscribers` (
@@ -797,6 +829,17 @@ function get_mobile_store_settings(int $businessId): array {
         'home_hero_banner_link_5' => (string) ($row['home_hero_banner_link_5'] ?? ''),
         'home_hero_autoplay' => (int) ($row['home_hero_autoplay'] ?? 1) === 1,
         'home_hero_autoplay_speed' => (int) ($row['home_hero_autoplay_speed'] ?? 4000),
+        'home_hero_banner_size' => in_array((string) ($row['home_hero_banner_size'] ?? 'auto'), ['auto', 'ratio_25_1', 'small', 'medium', 'large', 'xl_768', 'custom'], true)
+            ? (string) $row['home_hero_banner_size']
+            : 'auto',
+        'home_hero_banner_height' => max(100, min(800, (int) ($row['home_hero_banner_height'] ?? 360))),
+        'show_submenus' => (int) ($row['show_submenus'] ?? 1) === 1,
+        'show_announcement_bar' => (int) ($row['show_announcement_bar'] ?? 1) === 1,
+        'announcement_text' => (string) (isset($row['announcement_text']) && trim((string) $row['announcement_text']) !== ''
+            ? $row['announcement_text']
+            : 'Welcome to our store | PRODUCTS STARTING @ JUST RS. 29/- | FREE SHIPPING ON ORDERS ABOVE RS. 495/- | COD OPTION AVAILABLE ON ORDERS ABOVE RS. 295/- | EASY RETURN POLICY'),
+        'announcement_bg_color' => normalize_hex_color((string) ($row['announcement_bg_color'] ?? '#000000'), '#000000'),
+        'announcement_text_color' => normalize_hex_color((string) ($row['announcement_text_color'] ?? '#ffffff'), '#ffffff'),
 
         // Dynamic WhatsApp Business API Settings per Business
         'wa_api_url' => (string) ($row['wa_api_url'] ?? ''),
@@ -1084,6 +1127,13 @@ function save_mobile_store_settings(int $businessId, array $data, array $files =
             home_hero_banner_link_5 = :hblink5,
             home_hero_autoplay = :hautopl,
             home_hero_autoplay_speed = :hspeed,
+            home_hero_banner_size = :hbsize,
+            home_hero_banner_height = :hbheight,
+            show_submenus = :ssubm,
+            show_announcement_bar = :sann,
+            announcement_text = :anntxt,
+            announcement_bg_color = :annbg,
+            announcement_text_color = :annfg,
             updated_at = NOW()
         WHERE business_id = :bid
     ')->execute([
@@ -1207,6 +1257,15 @@ function save_mobile_store_settings(int $businessId, array $data, array $files =
         'hblink5' => trim((string)($data['home_hero_banner_link_5'] ?? $current['home_hero_banner_link_5'] ?? '')),
         'hautopl' => array_key_exists('home_hero_autoplay', $data) ? (!empty($data['home_hero_autoplay']) ? 1 : 0) : ($current['home_hero_autoplay'] ?? 1),
         'hspeed' => isset($data['home_hero_autoplay_speed']) ? max(1000, min(15000, (int)$data['home_hero_autoplay_speed'])) : (int)($current['home_hero_autoplay_speed'] ?? 4000),
+        'hbsize' => in_array((string)($data['home_hero_banner_size'] ?? $current['home_hero_banner_size'] ?? 'auto'), ['auto', 'ratio_25_1', 'small', 'medium', 'large', 'xl_768', 'custom'], true)
+            ? (string)($data['home_hero_banner_size'] ?? $current['home_hero_banner_size'] ?? 'auto')
+            : 'auto',
+        'hbheight' => isset($data['home_hero_banner_height']) ? max(100, min(800, (int)$data['home_hero_banner_height'])) : (int)($current['home_hero_banner_height'] ?? 360),
+        'ssubm' => array_key_exists('show_submenus', $data) ? (!empty($data['show_submenus']) ? 1 : 0) : (($current['show_submenus'] ?? true) ? 1 : 0),
+        'sann' => array_key_exists('show_announcement_bar', $data) ? (!empty($data['show_announcement_bar']) ? 1 : 0) : (($current['show_announcement_bar'] ?? true) ? 1 : 0),
+        'anntxt' => array_key_exists('announcement_text', $data) ? trim((string) $data['announcement_text']) : (string) ($current['announcement_text'] ?? ''),
+        'annbg' => normalize_hex_color((string) ($data['announcement_bg_color'] ?? $current['announcement_bg_color'] ?? '#000000'), '#000000'),
+        'annfg' => normalize_hex_color((string) ($data['announcement_text_color'] ?? $current['announcement_text_color'] ?? '#ffffff'), '#ffffff'),
         'bid' => $businessId,
     ]);
 
@@ -4260,5 +4319,268 @@ if (!function_exists('storefront_parse_product_display_info')) {
         ];
     }
 }
+
+/* =========================================================================
+   STOREFRONT SUBMENUS (Dynamic Navigation Bar + Product Assignment)
+   ========================================================================= */
+
+function ensure_storefront_submenus_tables(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $db = get_db();
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS `storefront_submenus` (
+            `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            `business_id` INT UNSIGNED NOT NULL,
+            `parent_id` INT UNSIGNED NULL DEFAULT NULL,
+            `name` VARCHAR(100) NOT NULL,
+            `link_url` VARCHAR(255) NULL DEFAULT NULL,
+            `sort_order` INT NOT NULL DEFAULT 0,
+            `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX `idx_sf_submenus_biz` (`business_id`, `parent_id`, `sort_order`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS `product_submenus` (
+            `product_id` INT UNSIGNED NOT NULL,
+            `submenu_id` INT UNSIGNED NOT NULL,
+            `business_id` INT UNSIGNED NOT NULL,
+            PRIMARY KEY (`product_id`, `submenu_id`),
+            INDEX `idx_prod_submenus_sub` (`business_id`, `submenu_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+}
+
+function seed_default_storefront_submenus(int $businessId): void {
+    if ($businessId <= 0) {
+        return;
+    }
+    ensure_storefront_submenus_tables();
+    $db = get_db();
+    try {
+        add_schema_column_if_missing($db, 'mobile_store_settings', 'submenus_seeded', "TINYINT(1) NOT NULL DEFAULT 0");
+        ensure_mobile_store_row($businessId);
+        $flagStmt = $db->prepare('SELECT submenus_seeded FROM mobile_store_settings WHERE business_id = :bid LIMIT 1');
+        $flagStmt->execute(['bid' => $businessId]);
+        if ((int) $flagStmt->fetchColumn() === 1) {
+            return;
+        }
+        $cntStmt = $db->prepare('SELECT COUNT(*) FROM storefront_submenus WHERE business_id = :bid');
+        $cntStmt->execute(['bid' => $businessId]);
+        if ((int) $cntStmt->fetchColumn() === 0) {
+            $defaults = [
+                ['name' => 'New Arrivals', 'children' => []],
+                ['name' => 'Trending Products', 'children' => []],
+                ['name' => 'Electronic Gadgets', 'children' => []],
+                ['name' => 'Shop by Collection', 'children' => ['Featured Collection', 'Seasonal Picks']],
+                ['name' => 'On Sale', 'children' => []],
+                ['name' => 'Shop by Price', 'children' => ['Under ₹499', '₹500 - ₹999', '₹1000 & Above']],
+                ['name' => 'Shop by Industry', 'children' => ['Home & Living', 'Office & Business']],
+                ['name' => 'Best Sellers', 'children' => []],
+                ['name' => 'Home & Kitchen', 'children' => []],
+            ];
+            $ins = $db->prepare('INSERT INTO storefront_submenus (business_id, parent_id, name, link_url, sort_order, is_active) VALUES (:bid, :pid, :name, NULL, :sort, 1)');
+            $pOrder = 1;
+            foreach ($defaults as $def) {
+                $ins->execute([
+                    'bid' => $businessId,
+                    'pid' => null,
+                    'name' => $def['name'],
+                    'sort' => $pOrder++,
+                ]);
+                $parentId = (int) $db->lastInsertId();
+                $cOrder = 1;
+                foreach ($def['children'] as $childName) {
+                    $ins->execute([
+                        'bid' => $businessId,
+                        'pid' => $parentId,
+                        'name' => $childName,
+                        'sort' => $cOrder++,
+                    ]);
+                }
+            }
+        }
+        $db->prepare('UPDATE mobile_store_settings SET submenus_seeded = 1 WHERE business_id = :bid')
+            ->execute(['bid' => $businessId]);
+    } catch (Throwable $e) {
+        // Ignore seeding errors if tables/columns are not ready
+    }
+}
+
+function get_storefront_submenus(int $businessId, bool $activeOnly = false): array {
+    ensure_storefront_submenus_tables();
+    seed_default_storefront_submenus($businessId);
+    $db = get_db();
+    $sql = 'SELECT s.*, (SELECT COUNT(*) FROM product_submenus ps WHERE ps.submenu_id = s.id AND ps.business_id = s.business_id) AS product_count
+            FROM storefront_submenus s
+            WHERE s.business_id = :bid';
+    if ($activeOnly) {
+        $sql .= ' AND s.is_active = 1';
+    }
+    $sql .= ' ORDER BY COALESCE(s.parent_id, 0) ASC, s.sort_order ASC, s.id ASC';
+    $stmt = $db->prepare($sql);
+    $stmt->execute(['bid' => $businessId]);
+    return $stmt->fetchAll() ?: [];
+}
+
+function get_storefront_submenu_tree(int $businessId, bool $activeOnly = true): array {
+    $rows = get_storefront_submenus($businessId, $activeOnly);
+    $parents = [];
+    $childrenByParent = [];
+    foreach ($rows as $row) {
+        $pid = !empty($row['parent_id']) ? (int) $row['parent_id'] : 0;
+        if ($pid === 0) {
+            $row['children'] = [];
+            $parents[(int) $row['id']] = $row;
+        } else {
+            $childrenByParent[$pid][] = $row;
+        }
+    }
+    foreach ($childrenByParent as $pid => $kids) {
+        if (isset($parents[$pid])) {
+            $parents[$pid]['children'] = $kids;
+        }
+    }
+    return array_values($parents);
+}
+
+function save_storefront_submenu(int $businessId, array $data): array {
+    ensure_storefront_submenus_tables();
+    $db = get_db();
+    $id = !empty($data['id']) ? (int) $data['id'] : 0;
+    $name = trim((string) ($data['name'] ?? ''));
+    if ($name === '') {
+        return ['success' => false, 'error' => 'Submenu name is required.'];
+    }
+    $parentId = !empty($data['parent_id']) ? (int) $data['parent_id'] : null;
+    if ($parentId !== null && $parentId === $id) {
+        $parentId = null;
+    }
+    if ($parentId !== null) {
+        $chk = $db->prepare('SELECT id FROM storefront_submenus WHERE id = :pid AND business_id = :bid AND parent_id IS NULL LIMIT 1');
+        $chk->execute(['pid' => $parentId, 'bid' => $businessId]);
+        if (!$chk->fetch()) {
+            $parentId = null;
+        }
+    }
+    $linkUrl = trim((string) ($data['link_url'] ?? '')) ?: null;
+    $isActive = array_key_exists('is_active', $data) ? (!empty($data['is_active']) ? 1 : 0) : 1;
+
+    if ($id > 0) {
+        $sortOrder = isset($data['sort_order']) ? (int) $data['sort_order'] : null;
+        if ($sortOrder !== null) {
+            $stmt = $db->prepare('UPDATE storefront_submenus SET name = :name, parent_id = :pid, link_url = :link, sort_order = :sort, is_active = :active WHERE id = :id AND business_id = :bid');
+            $stmt->execute([
+                'name' => mb_substr($name, 0, 100),
+                'pid' => $parentId,
+                'link' => $linkUrl,
+                'sort' => $sortOrder,
+                'active' => $isActive,
+                'id' => $id,
+                'bid' => $businessId,
+            ]);
+        } else {
+            $stmt = $db->prepare('UPDATE storefront_submenus SET name = :name, parent_id = :pid, link_url = :link, is_active = :active WHERE id = :id AND business_id = :bid');
+            $stmt->execute([
+                'name' => mb_substr($name, 0, 100),
+                'pid' => $parentId,
+                'link' => $linkUrl,
+                'active' => $isActive,
+                'id' => $id,
+                'bid' => $businessId,
+            ]);
+        }
+        return ['success' => true, 'id' => $id];
+    }
+
+    $maxSortStmt = $db->prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM storefront_submenus WHERE business_id = :bid AND COALESCE(parent_id, 0) = :pid');
+    $maxSortStmt->execute(['bid' => $businessId, 'pid' => $parentId ?? 0]);
+    $nextSort = isset($data['sort_order']) ? (int) $data['sort_order'] : (int) $maxSortStmt->fetchColumn();
+
+    $stmt = $db->prepare('INSERT INTO storefront_submenus (business_id, parent_id, name, link_url, sort_order, is_active) VALUES (:bid, :pid, :name, :link, :sort, :active)');
+    $stmt->execute([
+        'bid' => $businessId,
+        'pid' => $parentId,
+        'name' => mb_substr($name, 0, 100),
+        'link' => $linkUrl,
+        'sort' => $nextSort,
+        'active' => $isActive,
+    ]);
+    return ['success' => true, 'id' => (int) $db->lastInsertId()];
+}
+
+function delete_storefront_submenu(int $businessId, int $submenuId): bool {
+    ensure_storefront_submenus_tables();
+    $db = get_db();
+    // Collect self + any child submenu IDs
+    $stmt = $db->prepare('SELECT id FROM storefront_submenus WHERE business_id = :bid AND (id = :id OR parent_id = :pid)');
+    $stmt->execute(['bid' => $businessId, 'id' => $submenuId, 'pid' => $submenuId]);
+    $ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
+    if (empty($ids)) {
+        return false;
+    }
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $delPivot = $db->prepare("DELETE FROM product_submenus WHERE business_id = ? AND submenu_id IN ($placeholders)");
+    $delPivot->execute(array_merge([$businessId], $ids));
+    $delSub = $db->prepare("DELETE FROM storefront_submenus WHERE business_id = ? AND id IN ($placeholders)");
+    $delSub->execute(array_merge([$businessId], $ids));
+    return true;
+}
+
+function get_product_submenu_ids(int $productId, ?int $businessId = null): array {
+    ensure_storefront_submenus_tables();
+    $db = get_db();
+    $bid = $businessId ?: current_business_id();
+    $stmt = $db->prepare('SELECT submenu_id FROM product_submenus WHERE product_id = :pid AND business_id = :bid');
+    $stmt->execute(['pid' => $productId, 'bid' => $bid]);
+    return array_values(array_unique(array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [])));
+}
+
+function save_product_submenus(int $productId, array $submenuIds, ?int $businessId = null): void {
+    ensure_storefront_submenus_tables();
+    $db = get_db();
+    $bid = $businessId ?: current_business_id();
+    $cleanIds = array_values(array_unique(array_filter(array_map('intval', $submenuIds), static fn($v) => $v > 0)));
+
+    $db->prepare('DELETE FROM product_submenus WHERE product_id = :pid AND business_id = :bid')
+        ->execute(['pid' => $productId, 'bid' => $bid]);
+
+    if (empty($cleanIds)) {
+        return;
+    }
+    // Verify submenu IDs belong to this business
+    $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+    $chk = $db->prepare("SELECT id FROM storefront_submenus WHERE business_id = ? AND id IN ($placeholders)");
+    $chk->execute(array_merge([$bid], $cleanIds));
+    $validIds = array_map('intval', $chk->fetchAll(PDO::FETCH_COLUMN) ?: []);
+    if (empty($validIds)) {
+        return;
+    }
+    $ins = $db->prepare('INSERT IGNORE INTO product_submenus (product_id, submenu_id, business_id) VALUES (:pid, :sid, :bid)');
+    foreach ($validIds as $sid) {
+        $ins->execute(['pid' => $productId, 'sid' => $sid, 'bid' => $bid]);
+    }
+}
+
+function get_storefront_submenu_product_ids(int $businessId, int $submenuId): array {
+    ensure_storefront_submenus_tables();
+    $db = get_db();
+    // Include products assigned to this submenu or any of its active child submenus
+    $subStmt = $db->prepare('SELECT id FROM storefront_submenus WHERE business_id = :bid AND is_active = 1 AND (id = :id OR parent_id = :pid)');
+    $subStmt->execute(['bid' => $businessId, 'id' => $submenuId, 'pid' => $submenuId]);
+    $subIds = array_map('intval', $subStmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
+    if (empty($subIds)) {
+        return [];
+    }
+    $placeholders = implode(',', array_fill(0, count($subIds), '?'));
+    $stmt = $db->prepare("SELECT DISTINCT product_id FROM product_submenus WHERE business_id = ? AND submenu_id IN ($placeholders)");
+    $stmt->execute(array_merge([$businessId], $subIds));
+    return array_values(array_unique(array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [])));
+}
+
 
 

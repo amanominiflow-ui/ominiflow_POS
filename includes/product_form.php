@@ -791,13 +791,260 @@ $variantAttrNames = ['Color', 'Size', 'Material', 'Style', 'Title', 'Pattern', '
                 <div style="font-size:12px;color:#64748b;margin-top:2px;">Display and make this product available to buy on your customer-facing online store. (Checked by default for new products).</div>
             </div>
         </label>
-        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;user-select:none;">
+        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;user-select:none;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
             <input type="checkbox" name="is_trending" value="1" <?= !empty(product_form_val('is_trending')) ? 'checked' : '' ?> style="width:18px;height:18px;margin-top:2px;accent-color:#083d30;cursor:pointer;">
             <div>
                 <div style="font-weight:600;font-size:13.5px;color:#0f172a;">Show in "Top Trending Items" section</div>
                 <div style="font-size:12px;color:#64748b;margin-top:2px;">Feature this product in the highlighted Top Trending section on your online store home page.</div>
             </div>
         </label>
+
+        <?php
+        if (!function_exists('get_storefront_submenus')) {
+            require_once __DIR__ . '/storefront_db.php';
+        }
+        $formSubmenus = get_storefront_submenus(current_business_id(), false);
+        $selectedSubmenuIds = $_SERVER['REQUEST_METHOD'] === 'POST'
+            ? array_map('intval', (array) ($_POST['submenu_ids'] ?? []))
+            : ($isEdit && !empty($product['id']) ? get_product_submenu_ids((int) $product['id']) : []);
+        $parentSubmenus = array_values(array_filter($formSubmenus, static fn($s) => empty($s['parent_id'])));
+        $childSubmenusByParent = [];
+        foreach ($formSubmenus as $sm) {
+            if (!empty($sm['parent_id'])) {
+                $childSubmenusByParent[(int) $sm['parent_id']][] = $sm;
+            }
+        }
+        ?>
+        <input type="hidden" name="submenu_ids_submitted" value="1">
+        <div id="productSubmenuSection" style="position:relative;">
+            <div style="margin-bottom:10px;">
+                <div style="font-weight:700;font-size:13.5px;color:#0f172a;">Store Submenus (Below Search Bar)</div>
+                <div style="font-size:12px;color:#64748b;">Select submenus from the dropdown to assign this product, or add/edit submenus on the right.</div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <!-- Multi-select Dropdown Trigger -->
+                <div style="position:relative;min-width:270px;flex:1;max-width:340px;">
+                    <button type="button" id="submenuDropdownBtn" onclick="toggleProductSubmenuDropdown(event)" style="width:100%;height:36px;padding:0 12px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;">
+                        <span id="submenuDropdownLabel" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select Store Submenus...</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <!-- Dropdown Panel -->
+                    <div id="submenuDropdownPanel" style="display:none;position:absolute;top:calc(100% + 4px);left:0;width:100%;min-width:320px;max-height:280px;overflow-y:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,0.14);z-index:50;padding:6px;">
+                        <div id="productSubmenusBox"></div>
+                    </div>
+                </div>
+
+                <!-- Aligned Add / Edit Submenu Controls -->
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <input type="hidden" id="quickSubmenuEditId" value="0">
+                    <input type="text" id="quickSubmenuName" class="item-input" placeholder="New submenu name..." style="width:170px;padding:6px 10px;font-size:12.5px;height:36px;margin:0;">
+                    <select id="quickSubmenuParent" class="item-select" style="width:155px;padding:4px 8px;font-size:12.5px;height:36px;margin:0;">
+                        <option value="">Top-level menu</option>
+                    </select>
+                    <button type="button" id="quickAddSubmenuBtn" onclick="quickSaveProductSubmenu()" style="height:36px;padding:0 13px;border-radius:8px;border:1px solid #2563eb;background:#eff6ff;color:#2563eb;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;">+ Add Submenu</button>
+                    <button type="button" id="quickCancelSubmenuBtn" onclick="resetQuickSubmenuForm()" style="display:none;height:36px;padding:0 11px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#475569;font-size:12.5px;font-weight:600;cursor:pointer;">Cancel</button>
+                </div>
+            </div>
+
+            <!-- Selected Submenus Summary Chips -->
+            <div id="selectedSubmenusChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+        </div>
+        <script>
+        (function () {
+            const API_URL = <?= json_encode(asset('api/store_submenus.php')) ?>;
+            let FORM_SUBMENUS = <?= json_encode($formSubmenus, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+            const SELECTED_SUBMENU_IDS = new Set(<?= json_encode(array_values($selectedSubmenuIds)) ?>.map(Number));
+
+            function esc(str) {
+                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function getCsrf() {
+                return document.querySelector('input[name="csrf_token"]')?.value || '';
+            }
+
+            window.toggleProductSubmenuDropdown = function (ev) {
+                if (ev) ev.stopPropagation();
+                const panel = document.getElementById('submenuDropdownPanel');
+                if (!panel) return;
+                panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+            };
+
+            document.addEventListener('click', function (ev) {
+                const sec = document.getElementById('productSubmenuSection');
+                const panel = document.getElementById('submenuDropdownPanel');
+                if (panel && sec && !sec.contains(ev.target)) {
+                    panel.style.display = 'none';
+                }
+            });
+
+            function renderParentDropdown() {
+                const sel = document.getElementById('quickSubmenuParent');
+                if (!sel) return;
+                const editId = parseInt(document.getElementById('quickSubmenuEditId').value || '0', 10);
+                const cur = sel.value;
+                const tops = FORM_SUBMENUS.filter(s => !s.parent_id && parseInt(s.id, 10) !== editId);
+                sel.innerHTML = '<option value="">Top-level menu</option>' +
+                    tops.map(t => `<option value="${t.id}">Under: ${esc(t.name)}</option>`).join('');
+                if (cur && tops.some(t => String(t.id) === String(cur))) {
+                    sel.value = cur;
+                }
+            }
+
+            function renderSelectedChips(ordered) {
+                const chipsEl = document.getElementById('selectedSubmenusChips');
+                const lblEl = document.getElementById('submenuDropdownLabel');
+                if (!chipsEl || !lblEl) return;
+
+                const selectedItems = ordered.filter(({ item }) => SELECTED_SUBMENU_IDS.has(parseInt(item.id, 10)));
+                lblEl.textContent = selectedItems.length > 0
+                    ? `${selectedItems.length} submenu${selectedItems.length === 1 ? '' : 's'} selected`
+                    : 'Select Store Submenus...';
+
+                chipsEl.innerHTML = selectedItems.map(({ item, parentName }) => {
+                    const id = parseInt(item.id, 10);
+                    const txt = parentName ? `${esc(parentName)} \u203A ${esc(item.name)}` : esc(item.name);
+                    return `<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:12px;font-weight:600;">
+                        <span>${txt}</span>
+                        <button type="button" onclick="onToggleProductSubmenu(${id}, false)" style="border:0;background:none;color:#1d4ed8;font-weight:700;font-size:13px;line-height:1;cursor:pointer;padding:0;">&times;</button>
+                    </span>`;
+                }).join('');
+            }
+
+            function renderSubmenuPills() {
+                const box = document.getElementById('productSubmenusBox');
+                if (!box) return;
+                renderParentDropdown();
+
+                if (!FORM_SUBMENUS || FORM_SUBMENUS.length === 0) {
+                    box.innerHTML = '<div style="padding:12px;text-align:center;font-size:12.5px;color:#94a3b8;">No submenus created yet. Add one on the right.</div>';
+                    renderSelectedChips([]);
+                    return;
+                }
+
+                const parents = FORM_SUBMENUS.filter(s => !s.parent_id);
+                const childMap = {};
+                FORM_SUBMENUS.filter(s => s.parent_id).forEach(c => {
+                    const pid = String(c.parent_id);
+                    if (!childMap[pid]) childMap[pid] = [];
+                    childMap[pid].push(c);
+                });
+
+                const ordered = [];
+                parents.forEach(p => {
+                    ordered.push({ item: p, parentName: '' });
+                    (childMap[String(p.id)] || []).forEach(ch => {
+                        ordered.push({ item: ch, parentName: p.name });
+                    });
+                });
+
+                box.innerHTML = ordered.map(({ item, parentName }) => {
+                    const id = parseInt(item.id, 10);
+                    const checked = SELECTED_SUBMENU_IDS.has(id);
+                    const isChild = parentName !== '';
+                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;padding-left:${isChild ? '24px' : '10px'};border-radius:7px;background:${checked ? '#eff6ff' : 'transparent'};margin-bottom:2px;">
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0;margin:0;font-size:13px;font-weight:${isChild ? '500' : '600'};color:${isChild ? '#475569' : '#0f172a'};">
+                            <input type="checkbox" name="submenu_ids[]" value="${id}" ${checked ? 'checked' : ''} onchange="onToggleProductSubmenu(${id}, this.checked)" style="accent-color:#2563eb;cursor:pointer;flex-shrink:0;">
+                            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isChild ? '\u21B3 ' : ''}${esc(item.name)}</span>
+                        </label>
+                        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                            <button type="button" onclick="event.stopPropagation();editProductSubmenu(${id})" title="Edit submenu" style="border:1px solid #e2e8f0;background:#ffffff;color:#475569;cursor:pointer;padding:2px 6px;border-radius:5px;font-size:11.5px;line-height:1.2;">&#9998;</button>
+                            <button type="button" onclick="event.stopPropagation();deleteProductSubmenu(${id})" title="Delete submenu" style="border:1px solid #fecaca;background:#ffffff;color:#dc2626;cursor:pointer;padding:2px 6px;border-radius:5px;font-size:12px;line-height:1.2;font-weight:700;">&times;</button>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                renderSelectedChips(ordered);
+            }
+
+            window.onToggleProductSubmenu = function (id, checked) {
+                if (checked) {
+                    SELECTED_SUBMENU_IDS.add(id);
+                } else {
+                    SELECTED_SUBMENU_IDS.delete(id);
+                }
+                renderSubmenuPills();
+            };
+
+            window.editProductSubmenu = function (id) {
+                const item = FORM_SUBMENUS.find(s => parseInt(s.id, 10) === parseInt(id, 10));
+                if (!item) return;
+                document.getElementById('quickSubmenuEditId').value = String(item.id);
+                renderParentDropdown();
+                document.getElementById('quickSubmenuName').value = item.name || '';
+                document.getElementById('quickSubmenuParent').value = item.parent_id ? String(item.parent_id) : '';
+                document.getElementById('quickAddSubmenuBtn').textContent = 'Save Submenu';
+                document.getElementById('quickCancelSubmenuBtn').style.display = 'inline-block';
+                document.getElementById('quickSubmenuName').focus();
+            };
+
+            window.resetQuickSubmenuForm = function () {
+                document.getElementById('quickSubmenuEditId').value = '0';
+                document.getElementById('quickSubmenuName').value = '';
+                document.getElementById('quickSubmenuParent').value = '';
+                document.getElementById('quickAddSubmenuBtn').textContent = '+ Add Submenu';
+                document.getElementById('quickCancelSubmenuBtn').style.display = 'none';
+                renderParentDropdown();
+            };
+
+            window.quickSaveProductSubmenu = async function () {
+                const inp = document.getElementById('quickSubmenuName');
+                const name = (inp ? inp.value : '').trim();
+                if (!name) return;
+                const editId = parseInt(document.getElementById('quickSubmenuEditId').value || '0', 10);
+                const parentId = document.getElementById('quickSubmenuParent').value || '';
+                const fd = new FormData();
+                fd.append('csrf_token', getCsrf());
+                fd.append('action', 'save');
+                fd.append('id', String(editId));
+                fd.append('name', name);
+                fd.append('parent_id', parentId);
+                fd.append('is_active', '1');
+                try {
+                    const res = await fetch(API_URL, { method: 'POST', body: fd });
+                    const data = await res.json();
+                    if (data.success && data.id) {
+                        FORM_SUBMENUS = data.submenus || [];
+                        if (editId === 0) {
+                            SELECTED_SUBMENU_IDS.add(parseInt(data.id, 10));
+                        }
+                        resetQuickSubmenuForm();
+                        renderSubmenuPills();
+                    } else {
+                        alert(data.error || 'Could not save submenu');
+                    }
+                } catch (e) {
+                    alert('Network error saving submenu.');
+                }
+            };
+
+            window.deleteProductSubmenu = async function (id) {
+                if (!confirm('Delete this submenu?')) return;
+                const fd = new FormData();
+                fd.append('csrf_token', getCsrf());
+                fd.append('action', 'delete');
+                fd.append('id', String(id));
+                try {
+                    const res = await fetch(API_URL, { method: 'POST', body: fd });
+                    const data = await res.json();
+                    if (data.success) {
+                        FORM_SUBMENUS = data.submenus || [];
+                        SELECTED_SUBMENU_IDS.delete(parseInt(id, 10));
+                        if (parseInt(document.getElementById('quickSubmenuEditId').value || '0', 10) === parseInt(id, 10)) {
+                            resetQuickSubmenuForm();
+                        }
+                        renderSubmenuPills();
+                    }
+                } catch (e) {
+                    alert('Network error deleting submenu.');
+                }
+            };
+
+            renderSubmenuPills();
+        })();
+        </script>
     </div>
 
     <div class="item-row" style="max-width:280px;margin-top:12px">

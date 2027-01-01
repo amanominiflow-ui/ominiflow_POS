@@ -30,6 +30,9 @@ $publishedLabel = !empty($brand['published_at'])
     : ('Drafted on ' . date('d M Y H:i:s'));
 $currency = (string) ($business['currency_symbol'] ?? $currency ?? '₹');
 $catJson = [];
+$studioSubmenus = get_storefront_submenus($bid, false);
+$studioSubmenuTree = get_storefront_submenu_tree($bid, true);
+$showSubmenusBar = !empty($brand['show_submenus'] ?? 1);
 foreach ($builderCategories as $c) {
     $catJson[] = [
         'id' => (int) $c['id'],
@@ -135,7 +138,7 @@ function studio_cat_placeholder(): string {
         .st-ph-name { font-weight: 800; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.05em; }
         .st-ph-avatar { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.45); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .st-ph-loc { font-size: .82em; opacity: .88; display: flex; align-items: center; gap: 3px; margin-bottom: 8px; }
-        .st-ph-search { background: #fff; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; gap: 7px; color: #64748b; font-size: .9em; overflow: hidden; height: 34px; box-sizing: border-box; }
+        .st-ph-search { background: #fff; border-radius: 999px; padding: 8px 12px; display: flex; align-items: center; gap: 7px; color: #64748b; font-size: .9em; overflow: hidden; height: 34px; box-sizing: border-box; }
         .st-ph-search-content { display: flex; align-items: center; white-space: nowrap; overflow: hidden; flex: 1; height: 20px; line-height: 20px; }
         .st-ph-sp-prefix { color: #94a3b8; font-weight: 500; }
         .st-ph-sp-track { display: inline-block; position: relative; height: 20px; overflow: hidden; margin-left: 2px; flex: 1; }
@@ -159,6 +162,128 @@ function studio_cat_placeholder(): string {
         }
         .st-plus.top { top: -10px; } .st-plus.bot { bottom: -10px; }
         .st-sec.selected .st-plus { display: flex; }
+
+        /* Dynamic Submenu Bar below Search Bar in Studio Preview */
+        .st-submenus-bar {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 7px 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            cursor: pointer;
+            position: relative;
+            transition: background .15s, box-shadow .15s;
+        }
+        .st-submenus-bar::-webkit-scrollbar { display: none; }
+        .st-submenus-bar:hover {
+            background: #f8fafc;
+            box-shadow: inset 0 0 0 1.5px #2563eb;
+        }
+        .st-submenus-bar.is-hidden-bar {
+            background: #f8fafc;
+            opacity: 0.65;
+        }
+        .st-submenu-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #1e293b;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .st-submenu-add-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #2563eb;
+            background: #eff6ff;
+            border: 1px dashed #93c5fd;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .st-submenu-modal-box {
+            width: 560px;
+            max-width: 94vw;
+            max-height: 86vh;
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 20px 22px;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow: hidden;
+        }
+        .st-sub-list {
+            overflow-y: auto;
+            max-height: 290px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .st-sub-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+        .st-sub-row:last-child { border-bottom: 0; }
+        .st-sub-row.is-child { padding-left: 28px; background: #f8fafc; }
+        .st-sub-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .st-sub-badge.active { background: #dcfce7; color: #166534; }
+        .st-sub-icon-btn {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .st-sub-icon-btn:hover { background: #f1f5f9; }
+        .st-sub-icon-btn.danger { color: #dc2626; border-color: #fecaca; }
+        .st-sub-icon-btn.danger:hover { background: #fef2f2; }
+
+        /* Studio Top Announcement Ticker */
+        .st-ph-ticker {
+            overflow: hidden;
+            white-space: nowrap;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 5px 8px;
+            cursor: pointer;
+            position: relative;
+        }
+        .st-ph-ticker-track {
+            display: inline-block;
+            padding-left: 100%;
+            animation: stTickerRun 16s linear infinite;
+        }
+        .st-ph-ticker:hover .st-ph-ticker-track { animation-play-state: paused; }
+        @keyframes stTickerRun {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
 
         .st-float {
             position: fixed; width: 168px; background: #1e293b; color: #fff;
@@ -345,6 +470,16 @@ function studio_cat_placeholder(): string {
                 <div class="st-phone-wrap">
                     <div class="st-phone font-<?= e($fontSize) ?>" id="stPhone">
                         <div class="st-notch"><span></span></div>
+                        <?php
+                        $annShow = !empty($brand['show_announcement_bar'] ?? 1);
+                        $annText = (string) ($brand['announcement_text'] ?? 'Welcome to our store | PRODUCTS STARTING @ JUST RS. 29/- | FREE SHIPPING ON ORDERS ABOVE RS. 495/-');
+                        $annBg = (string) ($brand['announcement_bg_color'] ?? '#000000');
+                        $annFg = (string) ($brand['announcement_text_color'] ?? '#ffffff');
+                        $annFormatted = implode(' \u2014 ', array_filter(array_map('trim', preg_split('/\s*\|\s*|\r?\n/', $annText) ?: [])));
+                        ?>
+                        <div class="st-ph-ticker" id="stPhTicker" onclick="openHeaderEdit(event)" title="Click to customize Top Announcement Bar" style="background:<?= e($annBg) ?>;color:<?= e($annFg) ?>;<?= $annShow ? '' : 'display:none;' ?>">
+                            <span class="st-ph-ticker-track" id="stPhTickerText"><?= e(str_replace('\u2014', ' — ', $annFormatted)) ?></span>
+                        </div>
                         <div class="st-ph-head" id="stPhHead" onclick="openHeaderEdit(event)" style="cursor:pointer;" title="Click to edit Header & Business Name">
                             <div class="st-ph-brand">
                                 <div class="st-ph-brand-left">
@@ -375,6 +510,24 @@ function studio_cat_placeholder(): string {
                             </div>
                         </div>
 
+                        <div class="st-submenus-bar <?= $showSubmenusBar ? '' : 'is-hidden-bar' ?>" id="stSubmenuBar" onclick="openSubmenuModal(event)" title="Click to manage submenus">
+                            <?php if (!$showSubmenusBar): ?>
+                                <span class="st-submenu-add-chip">Submenus Hidden (Click to Enable)</span>
+                            <?php elseif (!empty($studioSubmenuTree)): ?>
+                                <?php foreach ($studioSubmenuTree as $sm): ?>
+                                    <span class="st-submenu-item">
+                                        <span><?= e((string)$sm['name']) ?></span>
+                                        <?php if (!empty($sm['children'])): ?>
+                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                        <?php endif; ?>
+                                    </span>
+                                <?php endforeach; ?>
+                                <span class="st-submenu-add-chip" style="margin-left:auto;">+ Edit</span>
+                            <?php else: ?>
+                                <span class="st-submenu-add-chip">+ Add Submenus (Below Search Bar)</span>
+                            <?php endif; ?>
+                        </div>
+
                         <div id="stSections">
                             <div class="st-sec selected" id="secHeroBanner" data-sec="heroBanner" onclick="selectSec(event,'heroBanner')" <?= empty($brand['show_home_hero_banner'] ?? 1) ? 'style="display:none"' : '' ?>>
                                 <div class="st-pill">Hero Banner</div>
@@ -389,11 +542,22 @@ function studio_cat_placeholder(): string {
                                         4 => $brand['home_hero_banner_4'] ?? null,
                                     ];
                                     $hasAnyBanner = !empty($hBanners[1]) || !empty($hBanners[2]) || !empty($hBanners[3]) || !empty($hBanners[4]);
+                                    $heroSizePreset = (string)($brand['home_hero_banner_size'] ?? 'auto');
+                                    $heroSizeHeight = (int)($brand['home_hero_banner_height'] ?? 360);
+                                    $heroPresetMap = ['small' => 220, 'medium' => 360, 'large' => 500, 'xl_768' => 768];
+                                    if ($heroSizePreset === 'ratio_25_1') {
+                                        $previewHeroImgStyle = 'width:100%;aspect-ratio:2.5/1;height:auto;object-fit:cover;display:block;';
+                                    } else {
+                                        $effectiveHeroH = $heroSizePreset === 'auto' ? 0 : ($heroPresetMap[$heroSizePreset] ?? $heroSizeHeight);
+                                        $previewHeroImgStyle = $effectiveHeroH > 0
+                                            ? 'width:100%;height:' . max(70, (int)round($effectiveHeroH * 0.42)) . 'px;object-fit:cover;display:block;'
+                                            : 'width:100%;height:auto;display:block;';
+                                    }
                                     ?>
                                     <?php foreach ($hBanners as $sIdx => $sImg): ?>
                                         <div id="canvasHeroSlide<?= $sIdx ?>" data-has-img="<?= $sImg ? '1' : '0' ?>" style="<?= ($sIdx === 1) ? 'display:block' : 'display:none' ?>">
                                             <?php if ($sImg): ?>
-                                                <img src="<?= asset($sImg) ?>" alt="Hero Banner <?= $sIdx ?>" id="canvasHeroBannerImg<?= $sIdx ?>" style="width:100%;height:auto;display:block;">
+                                                <img src="<?= asset($sImg) ?>" alt="Hero Banner <?= $sIdx ?>" id="canvasHeroBannerImg<?= $sIdx ?>" class="st-canvas-hero-img" style="<?= $previewHeroImgStyle ?>">
                                             <?php else: ?>
                                                 <div style="height:110px;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#94a3b8;font-size:11px;font-weight:600;border:1px dashed #cbd5e1;border-radius:6px;margin:4px;">Slide <?= $sIdx ?> (Upload image in Settings)</div>
                                             <?php endif; ?>
@@ -1056,6 +1220,38 @@ function studio_cat_placeholder(): string {
                                 </select>
                             </div>
 
+                            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:16px;">
+                                <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:8px;">Banner Size Adjuster</div>
+                                <label class="st-label">Size Preset</label>
+                                <select class="st-input" name="home_hero_banner_size" id="heroBannerSizeSelect" onchange="onHeroBannerSizePresetChange(this.value)" style="margin-bottom:10px;">
+                                    <?php
+                                    $curSize = (string)($brand['home_hero_banner_size'] ?? 'auto');
+                                    $curHeight = (int)($brand['home_hero_banner_height'] ?? 360);
+                                    foreach ([
+                                        'auto' => 'Auto (Original Image Ratio)',
+                                        'ratio_25_1' => 'Wide 2.5:1 (1920x768 / 1600x639)',
+                                        'small' => 'Small (Compact - 220px)',
+                                        'medium' => 'Medium (Standard - 360px)',
+                                        'large' => 'Large (Tall - 500px)',
+                                        'xl_768' => 'Hero Banner (768px)',
+                                        'custom' => 'Custom Height (px)'
+                                    ] as $szKey => $szLabel): ?>
+                                        <option value="<?= $szKey ?>" <?= $curSize === $szKey ? 'selected' : '' ?>><?= $szLabel ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <div id="heroBannerCustomSizeWrap" style="<?= ($curSize === 'auto' || $curSize === 'ratio_25_1') ? 'display:none;' : '' ?>">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                                        <label class="st-label" style="margin:0;">Banner Height (Desktop)</label>
+                                        <span id="heroBannerHeightVal" style="font-size:12px;font-weight:700;color:#2563eb;"><?= $curHeight ?>px</span>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:8px;">
+                                        <input type="range" id="heroBannerHeightRange" min="120" max="800" step="10" value="<?= $curHeight ?>" oninput="onHeroBannerHeightSlide(this.value)" style="flex:1;accent-color:#2563eb;cursor:pointer;">
+                                        <input type="number" class="st-input" name="home_hero_banner_height" id="heroBannerHeightInput" min="120" max="800" step="1" value="<?= $curHeight ?>" oninput="onHeroBannerHeightInput(this.value)" style="width:74px;padding:6px 8px;text-align:center;">
+                                    </div>
+                                    <div class="st-hint" style="margin-top:4px;font-size:11px;">Recommended: 1920x768 px or 1600x639 px (2.5:1 ratio, WebP).</div>
+                                </div>
+                            </div>
+
                             <div class="st-sec-title">Banner Slides (Up to 4 Images)</div>
                             <div class="st-tabs" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:4px;">
                                 <button type="button" class="st-tab on" id="tabHeroSlide1" onclick="switchHeroSlideTab(1)">Slide 1</button>
@@ -1191,6 +1387,32 @@ function studio_cat_placeholder(): string {
                                 <span>Show delivery location selector</span>
                             </label>
 
+                            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">
+                                <div class="st-sec-title" style="margin-bottom:8px;">Top Running Announcement Bar</div>
+                                <label class="st-check" style="margin-bottom:10px;">
+                                    <input type="checkbox" name="show_announcement_bar" id="layoutShowAnn" value="1" <?= $annShow ? 'checked' : '' ?> onchange="updateAnnouncementPreview()">
+                                    <span>Show running announcement line at very top</span>
+                                </label>
+                                <label class="st-label">Running Text (separate multiple messages with <code>|</code>)</label>
+                                <textarea class="st-input" name="announcement_text" id="layoutAnnText" rows="3" oninput="updateAnnouncementPreview()" placeholder="Welcome to our store | PRODUCTS STARTING @ JUST RS. 29/- | FREE SHIPPING ON ORDERS ABOVE RS. 495/-" style="margin-bottom:10px;resize:vertical;"><?= e($annText) ?></textarea>
+                                <div class="st-color-grid">
+                                    <div class="st-color-card">
+                                        <span>Bar Theme / Bg Color</span>
+                                        <div class="st-color-row">
+                                            <input type="color" id="layoutAnnBgColor" name="announcement_bg_color" value="<?= e($annBg) ?>" oninput="document.getElementById('layoutAnnBgHex').value=this.value.toUpperCase();updateAnnouncementPreview()">
+                                            <input type="text" class="st-input st-hex" id="layoutAnnBgHex" value="<?= e(strtoupper($annBg)) ?>" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){document.getElementById('layoutAnnBgColor').value=this.value;updateAnnouncementPreview()}">
+                                        </div>
+                                    </div>
+                                    <div class="st-color-card">
+                                        <span>Text Color</span>
+                                        <div class="st-color-row">
+                                            <input type="color" id="layoutAnnFgColor" name="announcement_text_color" value="<?= e($annFg) ?>" oninput="document.getElementById('layoutAnnFgHex').value=this.value.toUpperCase();updateAnnouncementPreview()">
+                                            <input type="text" class="st-input st-hex" id="layoutAnnFgHex" value="<?= e(strtoupper($annFg)) ?>" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){document.getElementById('layoutAnnFgColor').value=this.value;updateAnnouncementPreview()}">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="st-hint" style="margin-top:10px">You can upload logo and customize theme colors in the <strong>Branding</strong> tab on the left.</div>
                         </div>
                     </div>
@@ -1211,6 +1433,66 @@ function studio_cat_placeholder(): string {
         <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
             <button type="button" class="st-cancel" onclick="document.getElementById('rearrangeModal').classList.remove('open')">Cancel</button>
             <button type="button" class="st-save" onclick="applyRearrange()">Apply</button>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Submenus Manager Popup -->
+<div class="st-modal-bg" id="submenuModal" onclick="if(event.target===this) closeSubmenuModal()">
+    <div class="st-submenu-modal-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <h4 style="margin:0;font-size:16px;font-weight:700;color:#0f172a;">Navigation Submenus (Below Search Bar)</h4>
+                <div style="font-size:12px;color:#64748b;margin-top:2px;">Add top-level menus or dropdown child items. Assign products to submenus from the Item form.</div>
+            </div>
+            <button type="button" onclick="closeSubmenuModal()" style="border:0;background:none;font-size:20px;color:#64748b;cursor:pointer;line-height:1;">&times;</button>
+        </div>
+
+        <label class="st-check" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;margin:0;">
+            <input type="checkbox" id="smShowBarToggle" <?= $showSubmenusBar ? 'checked' : '' ?> onchange="toggleSubmenuBarVisibility(this.checked)">
+            <span style="font-weight:600;color:#0f172a;">Show submenus bar below search bar on storefront</span>
+        </label>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+            <input type="hidden" id="smEditId" value="0">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                <div>
+                    <label class="st-label" style="margin-top:0;">Submenu Name <span class="st-req">*</span></label>
+                    <input type="text" class="st-input" id="smNameInput" placeholder="e.g. New Arrivals, Shop by Price">
+                </div>
+                <div>
+                    <label class="st-label" style="margin-top:0;">Parent Submenu (Optional)</label>
+                    <select class="st-input" id="smParentSelect">
+                        <option value="">None (Top-level menu)</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:end;">
+                <div>
+                    <label class="st-label" style="margin-top:0;">Custom Link URL (Optional — leave blank to filter assigned products)</label>
+                    <input type="text" class="st-input" id="smLinkInput" placeholder="e.g. /store.php?category_id=1 or leave blank">
+                </div>
+                <div>
+                    <label class="st-label" style="margin-top:0;">Order</label>
+                    <input type="number" class="st-input" id="smSortInput" placeholder="Auto" min="0">
+                </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
+                <label class="st-check" style="margin:0;">
+                    <input type="checkbox" id="smActiveInput" checked>
+                    <span>Active</span>
+                </label>
+                <div style="display:flex;gap:8px;">
+                    <button type="button" class="st-cancel" id="smCancelEditBtn" onclick="resetSubmenuForm()" style="display:none;">Cancel Edit</button>
+                    <button type="button" class="st-save" id="smSaveBtn" onclick="saveSubmenuItem()">+ Add Submenu</button>
+                </div>
+            </div>
+            <div id="smFormMsg" style="font-size:12px;margin-top:6px;display:none;"></div>
+        </div>
+
+        <div>
+            <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;">Current Submenus</div>
+            <div class="st-sub-list" id="smListContainer"></div>
         </div>
     </div>
 </div>
@@ -1705,21 +1987,86 @@ function previewFile(input, boxId) {
         document.getElementById('stPhLogo').innerHTML = '<img src="' + url + '" alt="">';
     } else if (boxId === 'heroPreviewBox1') {
         const slide = document.getElementById('canvasHeroSlide1');
-        if (slide) slide.innerHTML = '<img src="' + url + '" alt="Hero Banner 1" id="canvasHeroBannerImg1" style="width:100%;height:auto;display:block;">';
+        if (slide) slide.innerHTML = '<img src="' + url + '" alt="Hero Banner 1" id="canvasHeroBannerImg1" class="st-canvas-hero-img" style="width:100%;height:auto;display:block;">';
         switchHeroSlideTab(1, true);
+        applyHeroBannerSizePreview();
     } else if (boxId === 'heroPreviewBox2') {
         const slide = document.getElementById('canvasHeroSlide2');
-        if (slide) slide.innerHTML = '<img src="' + url + '" alt="Hero Banner 2" id="canvasHeroBannerImg2" style="width:100%;height:auto;display:block;">';
+        if (slide) slide.innerHTML = '<img src="' + url + '" alt="Hero Banner 2" id="canvasHeroBannerImg2" class="st-canvas-hero-img" style="width:100%;height:auto;display:block;">';
         switchHeroSlideTab(2, true);
+        applyHeroBannerSizePreview();
     } else if (boxId === 'heroPreviewBox3') {
         const slide = document.getElementById('canvasHeroSlide3');
-        if (slide) slide.innerHTML = '<img src="' + url + '" alt="Hero Banner 3" id="canvasHeroBannerImg3" style="width:100%;height:auto;display:block;">';
+        if (slide) slide.innerHTML = '<img src="' + url + '" alt="Hero Banner 3" id="canvasHeroBannerImg3" class="st-canvas-hero-img" style="width:100%;height:auto;display:block;">';
         switchHeroSlideTab(3, true);
+        applyHeroBannerSizePreview();
     } else if (boxId === 'heroPreviewBox4') {
         const slide = document.getElementById('canvasHeroSlide4');
-        if (slide) slide.innerHTML = '<img src="' + url + '" alt="Hero Banner 4" id="canvasHeroBannerImg4" style="width:100%;height:auto;display:block;">';
+        if (slide) slide.innerHTML = '<img src="' + url + '" alt="Hero Banner 4" id="canvasHeroBannerImg4" class="st-canvas-hero-img" style="width:100%;height:auto;display:block;">';
         switchHeroSlideTab(4, true);
+        applyHeroBannerSizePreview();
     }
+}
+function onHeroBannerSizePresetChange(val) {
+    const wrap = document.getElementById('heroBannerCustomSizeWrap');
+    const range = document.getElementById('heroBannerHeightRange');
+    const num = document.getElementById('heroBannerHeightInput');
+    const lbl = document.getElementById('heroBannerHeightVal');
+    const presetMap = { small: 220, medium: 360, large: 500, xl_768: 768 };
+    if (val === 'auto' || val === 'ratio_25_1') {
+        if (wrap) wrap.style.display = 'none';
+    } else {
+        if (wrap) wrap.style.display = 'block';
+        if (presetMap[val]) {
+            if (range) range.value = presetMap[val];
+            if (num) num.value = presetMap[val];
+            if (lbl) lbl.textContent = presetMap[val] + 'px';
+        }
+    }
+    applyHeroBannerSizePreview();
+}
+function onHeroBannerHeightSlide(val) {
+    const num = document.getElementById('heroBannerHeightInput');
+    const lbl = document.getElementById('heroBannerHeightVal');
+    const sel = document.getElementById('heroBannerSizeSelect');
+    if (num) num.value = val;
+    if (lbl) lbl.textContent = val + 'px';
+    if (sel && sel.value !== 'custom') sel.value = 'custom';
+    applyHeroBannerSizePreview();
+}
+function onHeroBannerHeightInput(val) {
+    const n = Math.max(120, Math.min(800, parseInt(val, 10) || 360));
+    const range = document.getElementById('heroBannerHeightRange');
+    const lbl = document.getElementById('heroBannerHeightVal');
+    const sel = document.getElementById('heroBannerSizeSelect');
+    if (range) range.value = n;
+    if (lbl) lbl.textContent = n + 'px';
+    if (sel && sel.value !== 'custom') sel.value = 'custom';
+    applyHeroBannerSizePreview();
+}
+function applyHeroBannerSizePreview() {
+    const sel = document.getElementById('heroBannerSizeSelect');
+    const num = document.getElementById('heroBannerHeightInput');
+    if (!sel) return;
+    const size = sel.value;
+    const h = num ? (parseInt(num.value, 10) || 360) : 360;
+    const imgs = document.querySelectorAll('.st-canvas-hero-img');
+    imgs.forEach(img => {
+        if (size === 'auto') {
+            img.style.height = 'auto';
+            img.style.aspectRatio = '';
+            img.style.objectFit = '';
+        } else if (size === 'ratio_25_1') {
+            img.style.height = 'auto';
+            img.style.aspectRatio = '2.5 / 1';
+            img.style.objectFit = 'cover';
+        } else {
+            const scaled = Math.max(70, Math.round(h * 0.42));
+            img.style.aspectRatio = '';
+            img.style.height = scaled + 'px';
+            img.style.objectFit = 'cover';
+        }
+    });
 }
 setTimeout(() => { const f = document.getElementById('stFlash'); if (f) f.remove(); }, 4200);
 
@@ -1761,6 +2108,234 @@ if (STUDIO_MODE === 'page') {
 
     timer = setTimeout(switchWord, 1700);
 })();
+
+// Dynamic Submenus Manager
+let STUDIO_SUBMENUS = <?= json_encode($studioSubmenus, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+let STUDIO_SUBMENU_TREE = <?= json_encode($studioSubmenuTree, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+let STUDIO_SHOW_SUBMENUS = <?= $showSubmenusBar ? 'true' : 'false' ?>;
+const SUBMENU_API_URL = <?= json_encode(asset('api/store_submenus.php')) ?>;
+const STUDIO_CSRF_TOKEN = <?= json_encode(function_exists('csrf_token') ? csrf_token() : '') ?>;
+
+function getStudioCsrf() {
+    const inp = document.querySelector('input[name="csrf_token"]');
+    return (inp && inp.value) ? inp.value : STUDIO_CSRF_TOKEN;
+}
+
+function escapeSubHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function openSubmenuModal(ev) {
+    if (ev) ev.stopPropagation();
+    renderSubmenuModalData();
+    document.getElementById('submenuModal').classList.add('open');
+}
+
+function closeSubmenuModal() {
+    document.getElementById('submenuModal').classList.remove('open');
+    resetSubmenuForm();
+}
+
+function renderSubmenuPreviewBar() {
+    const bar = document.getElementById('stSubmenuBar');
+    if (!bar) return;
+    bar.classList.toggle('is-hidden-bar', !STUDIO_SHOW_SUBMENUS);
+    if (!STUDIO_SHOW_SUBMENUS) {
+        bar.innerHTML = '<span class="st-submenu-add-chip">Submenus Hidden (Click to Enable)</span>';
+        return;
+    }
+    if (!STUDIO_SUBMENU_TREE || STUDIO_SUBMENU_TREE.length === 0) {
+        bar.innerHTML = '<span class="st-submenu-add-chip">+ Add Submenus (Below Search Bar)</span>';
+        return;
+    }
+    const itemsHtml = STUDIO_SUBMENU_TREE.map(sm => {
+        const hasKids = Array.isArray(sm.children) && sm.children.length > 0;
+        const chev = hasKids ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>' : '';
+        return `<span class="st-submenu-item"><span>${escapeSubHtml(sm.name)}</span>${chev}</span>`;
+    }).join('');
+    bar.innerHTML = itemsHtml + '<span class="st-submenu-add-chip" style="margin-left:auto;">+ Edit</span>';
+}
+
+function renderSubmenuModalData() {
+    const parentSel = document.getElementById('smParentSelect');
+    const editId = parseInt(document.getElementById('smEditId').value || '0', 10);
+    if (parentSel) {
+        const curVal = parentSel.value;
+        const tops = STUDIO_SUBMENUS.filter(s => !s.parent_id && parseInt(s.id, 10) !== editId);
+        parentSel.innerHTML = '<option value="">None (Top-level menu)</option>' +
+            tops.map(t => `<option value="${t.id}">${escapeSubHtml(t.name)}</option>`).join('');
+        if (curVal) parentSel.value = curVal;
+    }
+
+    const listEl = document.getElementById('smListContainer');
+    if (!listEl) return;
+    if (!STUDIO_SUBMENUS || STUDIO_SUBMENUS.length === 0) {
+        listEl.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-size:13px;">No submenus added yet. Add your first submenu above!</div>';
+        return;
+    }
+
+    // Group parents and their children
+    const parents = STUDIO_SUBMENUS.filter(s => !s.parent_id);
+    const childrenMap = {};
+    STUDIO_SUBMENUS.filter(s => s.parent_id).forEach(c => {
+        const pid = String(c.parent_id);
+        if (!childrenMap[pid]) childrenMap[pid] = [];
+        childrenMap[pid].push(c);
+    });
+
+    const rows = [];
+    const renderRow = (item, isChild) => {
+        const active = parseInt(item.is_active, 10) === 1;
+        const pCount = parseInt(item.product_count || 0, 10);
+        return `<div class="st-sub-row ${isChild ? 'is-child' : ''}">
+            <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="font-weight:700;font-size:13px;color:#0f172a;">${isChild ? '↳ ' : ''}${escapeSubHtml(item.name)}</span>
+                    <span class="st-sub-badge ${active ? 'active' : ''}">${active ? 'Active' : 'Hidden'}</span>
+                    <span class="st-sub-badge">${pCount} item${pCount === 1 ? '' : 's'}</span>
+                </div>
+                ${item.link_url ? `<div style="font-size:11px;color:#64748b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Link: ${escapeSubHtml(item.link_url)}</div>` : ''}
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" class="st-sub-icon-btn" onclick="editSubmenuItem(${item.id})">Edit</button>
+                <button type="button" class="st-sub-icon-btn danger" onclick="deleteSubmenuItem(${item.id})">Delete</button>
+            </div>
+        </div>`;
+    };
+
+    parents.forEach(p => {
+        rows.push(renderRow(p, false));
+        (childrenMap[String(p.id)] || []).forEach(ch => rows.push(renderRow(ch, true)));
+    });
+    listEl.innerHTML = rows.join('');
+}
+
+function showSubmenuMsg(text, isErr) {
+    const el = document.getElementById('smFormMsg');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = isErr ? '#dc2626' : '#16a34a';
+    el.style.display = text ? 'block' : 'none';
+}
+
+function resetSubmenuForm() {
+    document.getElementById('smEditId').value = '0';
+    document.getElementById('smNameInput').value = '';
+    document.getElementById('smParentSelect').value = '';
+    document.getElementById('smLinkInput').value = '';
+    document.getElementById('smSortInput').value = '';
+    document.getElementById('smActiveInput').checked = true;
+    document.getElementById('smSaveBtn').textContent = '+ Add Submenu';
+    document.getElementById('smCancelEditBtn').style.display = 'none';
+    showSubmenuMsg('', false);
+    renderSubmenuModalData();
+}
+
+function editSubmenuItem(id) {
+    const item = STUDIO_SUBMENUS.find(s => parseInt(s.id, 10) === parseInt(id, 10));
+    if (!item) return;
+    document.getElementById('smEditId').value = item.id;
+    renderSubmenuModalData();
+    document.getElementById('smNameInput').value = item.name || '';
+    document.getElementById('smParentSelect').value = item.parent_id ? String(item.parent_id) : '';
+    document.getElementById('smLinkInput').value = item.link_url || '';
+    document.getElementById('smSortInput').value = item.sort_order !== undefined ? item.sort_order : '';
+    document.getElementById('smActiveInput').checked = parseInt(item.is_active, 10) === 1;
+    document.getElementById('smSaveBtn').textContent = 'Save Changes';
+    document.getElementById('smCancelEditBtn').style.display = 'inline-block';
+    showSubmenuMsg('', false);
+}
+
+async function saveSubmenuItem() {
+    const name = document.getElementById('smNameInput').value.trim();
+    if (!name) {
+        showSubmenuMsg('Please enter a submenu name.', true);
+        return;
+    }
+    const fd = new FormData();
+    fd.append('csrf_token', getStudioCsrf());
+    fd.append('action', 'save');
+    fd.append('id', document.getElementById('smEditId').value || '0');
+    fd.append('name', name);
+    fd.append('parent_id', document.getElementById('smParentSelect').value || '');
+    fd.append('link_url', document.getElementById('smLinkInput').value.trim());
+    fd.append('sort_order', document.getElementById('smSortInput').value.trim());
+    if (document.getElementById('smActiveInput').checked) {
+        fd.append('is_active', '1');
+    }
+
+    try {
+        const res = await fetch(SUBMENU_API_URL, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!data.success) {
+            showSubmenuMsg(data.error || 'Could not save submenu.', true);
+            return;
+        }
+        STUDIO_SUBMENUS = data.submenus || [];
+        STUDIO_SUBMENU_TREE = data.tree || [];
+        resetSubmenuForm();
+        renderSubmenuPreviewBar();
+        showSubmenuMsg('Submenu saved!', false);
+    } catch (e) {
+        showSubmenuMsg('Network error saving submenu.', true);
+    }
+}
+
+async function deleteSubmenuItem(id) {
+    if (!confirm('Delete this submenu (and any child items under it)?')) return;
+    const fd = new FormData();
+    fd.append('csrf_token', getStudioCsrf());
+    fd.append('action', 'delete');
+    fd.append('id', String(id));
+    try {
+        const res = await fetch(SUBMENU_API_URL, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.success) {
+            STUDIO_SUBMENUS = data.submenus || [];
+            STUDIO_SUBMENU_TREE = data.tree || [];
+            if (parseInt(document.getElementById('smEditId').value, 10) === parseInt(id, 10)) {
+                resetSubmenuForm();
+            } else {
+                renderSubmenuModalData();
+            }
+            renderSubmenuPreviewBar();
+        }
+    } catch (e) {
+        showSubmenuMsg('Network error deleting submenu.', true);
+    }
+}
+
+async function toggleSubmenuBarVisibility(checked) {
+    const fd = new FormData();
+    fd.append('csrf_token', getStudioCsrf());
+    fd.append('action', 'toggle_bar');
+    if (checked) fd.append('show_submenus', '1');
+    try {
+        const res = await fetch(SUBMENU_API_URL, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.success) {
+            STUDIO_SHOW_SUBMENUS = !!data.show_submenus;
+            renderSubmenuPreviewBar();
+        }
+    } catch (e) {}
+}
+function updateAnnouncementPreview() {
+    const show = document.getElementById('layoutShowAnn')?.checked;
+    const raw = document.getElementById('layoutAnnText')?.value || '';
+    const bg = document.getElementById('layoutAnnBgColor')?.value || '#000000';
+    const fg = document.getElementById('layoutAnnFgColor')?.value || '#ffffff';
+    const bar = document.getElementById('stPhTicker');
+    const txt = document.getElementById('stPhTickerText');
+    if (bar) {
+        bar.style.display = show ? 'block' : 'none';
+        bar.style.background = bg;
+        bar.style.color = fg;
+    }
+    if (txt) {
+        const parts = raw.split(/\s*\|\s*|\r?\n/).map(s => s.trim()).filter(Boolean);
+        txt.textContent = parts.length ? parts.join('   —   ') : 'Welcome to our store';
+    }
+}
 </script>
 </body>
 </html>

@@ -1955,6 +1955,185 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
             border-color: #0f172a;
         }
 
+        /* Top Running Announcement Bar */
+        .ms-announcement-bar {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            height: 36px;
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            z-index: 45;
+        }
+        .ms-announcement-viewport {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            padding-right: 36px;
+        }
+        .ms-announcement-track {
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+            will-change: transform;
+            animation: msTickerScroll 28s linear infinite;
+        }
+        .ms-announcement-bar:hover .ms-announcement-track {
+            animation-play-state: paused;
+        }
+        .ms-announcement-item {
+            display: inline-flex;
+            align-items: center;
+        }
+        .ms-announcement-sep {
+            display: inline-block;
+            width: 26px;
+            height: 1.5px;
+            background: currentColor;
+            opacity: 0.55;
+            margin: 0 22px;
+            vertical-align: middle;
+        }
+        .ms-announcement-close {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            opacity: 0.85;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+        .ms-announcement-close:hover { opacity: 1; }
+        @keyframes msTickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Dynamic Navigation Submenus Bar (Below Search Bar) */
+        .ms-submenus-nav {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            position: relative;
+            z-index: 35;
+        }
+        .ms-submenus-inner {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            flex-wrap: nowrap;
+        }
+        .ms-submenu-group {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .ms-submenu-link {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 11px 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: color .2s ease;
+            cursor: pointer;
+            background: none;
+            border: 0;
+            font-family: inherit;
+        }
+        .ms-submenu-link::after {
+            content: '';
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: 4px;
+            height: 2.5px;
+            border-radius: 999px;
+            background: var(--accent, #2563eb);
+            transform: scaleX(0);
+            transform-origin: center;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .ms-submenu-group:hover > .ms-submenu-link,
+        .ms-submenu-link:hover,
+        .ms-submenu-link.is-active {
+            color: var(--accent, #2563eb);
+        }
+        .ms-submenu-group:hover > .ms-submenu-link::after,
+        .ms-submenu-link:hover::after,
+        .ms-submenu-link.is-active::after {
+            transform: scaleX(1);
+            opacity: 1;
+        }
+        .ms-submenu-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 200px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            padding: 6px;
+            display: none;
+            z-index: 60;
+        }
+        .ms-submenu-group:hover > .ms-submenu-dropdown,
+        .ms-submenu-group.is-open > .ms-submenu-dropdown {
+            display: block;
+        }
+        .ms-submenu-child-link {
+            display: block;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            text-decoration: none;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .ms-submenu-child-link:hover,
+        .ms-submenu-child-link.is-active {
+            background: #f1f5f9;
+            color: var(--accent, #2563eb);
+            font-weight: 600;
+        }
+        @media (max-width: 768px) {
+            .ms-submenus-inner {
+                justify-content: flex-start;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                padding: 0 12px;
+                gap: 2px;
+            }
+            .ms-submenus-inner::-webkit-scrollbar { display: none; }
+            .ms-submenu-link { padding: 10px 10px; font-size: 13px; }
+        }
+
         /* Multi-Slide Full-Width Edge-to-Edge Hero Carousel */
         .ms-hero-slider-wrap {
             position: relative;
@@ -1998,13 +2177,20 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
         }
         .ms-hero-slide-img {
             width: 100%;
-            height: auto;
+            height: var(--ms-hero-height, auto);
+            aspect-ratio: var(--ms-hero-ratio, auto);
             display: block;
             object-fit: cover;
             object-position: center;
             border: none;
             margin: 0;
             padding: 0;
+        }
+        @media (max-width: 768px) {
+            .ms-hero-slide-img {
+                height: var(--ms-hero-mobile-height, var(--ms-hero-height, auto));
+                aspect-ratio: var(--ms-hero-ratio, auto);
+            }
         }
         .ms-hero-arrow {
             position: absolute;
@@ -2109,6 +2295,28 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
 </head>
 <body class="ms-body ms-font-<?= e($fontSize) ?><?= (!empty($openCartDrawer) || !empty($openAccountDrawer)) ? ' ms-cart-lock' : '' ?>">
 <div class="ms-app">
+    <?php
+    if (!$storeNotFound && $published && !empty($brand['show_announcement_bar'] ?? 1)):
+        $annRaw = (string) ($brand['announcement_text'] ?? '');
+        $annParts = array_values(array_filter(array_map('trim', preg_split('/\s*\|\s*|\r?\n/', $annRaw) ?: [])));
+        if (!empty($annParts)):
+            $annBg = (string) ($brand['announcement_bg_color'] ?? '#000000');
+            $annFg = (string) ($brand['announcement_text_color'] ?? '#ffffff');
+            ?>
+            <div class="ms-announcement-bar" id="msAnnouncementBar" style="background:<?= e($annBg) ?>;color:<?= e($annFg) ?>;">
+                <div class="ms-announcement-viewport">
+                    <div class="ms-announcement-track">
+                        <?php for ($dup = 0; $dup < 2; $dup++): ?>
+                            <?php foreach ($annParts as $aPart): ?>
+                                <span class="ms-announcement-item"><?= e($aPart) ?><span class="ms-announcement-sep" aria-hidden="true"></span></span>
+                            <?php endforeach; ?>
+                        <?php endfor; ?>
+                    </div>
+                </div>
+                <button type="button" class="ms-announcement-close" aria-label="Close announcement" onclick="document.getElementById('msAnnouncementBar').style.display='none'">&times;</button>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
     <header class="ms-top-nav">
         <div class="ms-top-container">
             <?php if ($storeNotFound): ?>
@@ -2138,7 +2346,7 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
                     <?php endif; ?>
                     <div class="ms-search-box" style="position:relative;width:100%;display:flex;align-items:center;">
                         <svg class="ms-search-icon" style="position:absolute;left:16px;color:#94a3b8;pointer-events:none;z-index:3;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.2"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <input class="ms-search" id="msSearchInput" type="search" name="q" value="<?= e(trim((string) ($_GET['q'] ?? ''))) ?>" style="width:100%;border:0;border-radius:4px;padding:10px 18px 10px 42px;font:inherit;font-size:14px;background:#ffffff;color:#0f172a;outline:none;position:relative;z-index:1;" autocomplete="off">
+                        <input class="ms-search" id="msSearchInput" type="search" name="q" value="<?= e(trim((string) ($_GET['q'] ?? ''))) ?>" style="width:100%;border:0;border-radius:999px;padding:10px 18px 10px 42px;font:inherit;font-size:14px;background:#ffffff;color:#0f172a;outline:none;position:relative;z-index:1;" autocomplete="off">
                         <div class="ms-search-placeholder" id="msSearchPlaceholder" aria-hidden="true" style="position:absolute;left:42px;right:18px;top:50%;transform:translateY(-50%);display:flex;align-items:center;pointer-events:none;z-index:2;font-size:14px;color:#94a3b8;white-space:nowrap;overflow:hidden;height:22px;">
                             <span class="ms-sp-prefix" style="font-weight:500;color:#94a3b8;flex-shrink:0;">Search by </span>
                             <span class="ms-sp-track" style="position:relative;display:inline-block;height:22px;overflow:hidden;vertical-align:middle;margin-left:2px;flex:1;min-width:0;">
@@ -2184,6 +2392,52 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
         </div>
     </header>
 
+    <?php
+    $activeSubmenuId = !empty($_GET['submenu_id']) ? (int) $_GET['submenu_id'] : 0;
+    $sfSubmenuTree = (!$storeNotFound && $published && !empty($brand['show_submenus'] ?? 1))
+        ? get_storefront_submenu_tree($bid, true)
+        : [];
+    if (!empty($sfSubmenuTree)): ?>
+        <nav class="ms-submenus-nav" aria-label="Store Submenus">
+            <div class="ms-submenus-inner">
+                <?php foreach ($sfSubmenuTree as $sm):
+                    $smId = (int) $sm['id'];
+                    $smHref = !empty($sm['link_url']) ? (string) $sm['link_url'] : public_store_url($storeBiz, 'home', ['submenu_id' => $smId]);
+                    $hasKids = !empty($sm['children']);
+                    $isChildActive = false;
+                    if ($hasKids && $activeSubmenuId > 0) {
+                        foreach ($sm['children'] as $ch) {
+                            if ((int) $ch['id'] === $activeSubmenuId) {
+                                $isChildActive = true;
+                                break;
+                            }
+                        }
+                    }
+                    $isParentActive = ($activeSubmenuId === $smId) || $isChildActive;
+                    ?>
+                    <div class="ms-submenu-group<?= $hasKids ? ' ms-has-children' : '' ?>">
+                        <a class="ms-submenu-link<?= $isParentActive ? ' is-active' : '' ?>" href="<?= e($smHref) ?>"<?= $hasKids ? ' onclick="if(window.innerWidth<=768){event.preventDefault();this.parentElement.classList.toggle(\'is-open\');}"' : '' ?>>
+                            <span><?= e((string) $sm['name']) ?></span>
+                            <?php if ($hasKids): ?>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="6 9 12 15 18 9"/></svg>
+                            <?php endif; ?>
+                        </a>
+                        <?php if ($hasKids): ?>
+                            <div class="ms-submenu-dropdown">
+                                <?php foreach ($sm['children'] as $ch):
+                                    $chId = (int) $ch['id'];
+                                    $chHref = !empty($ch['link_url']) ? (string) $ch['link_url'] : public_store_url($storeBiz, 'home', ['submenu_id' => $chId]);
+                                    ?>
+                                    <a class="ms-submenu-child-link<?= $activeSubmenuId === $chId ? ' is-active' : '' ?>" href="<?= e($chHref) ?>"><?= e((string) $ch['name']) ?></a>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </nav>
+    <?php endif; ?>
+
     <?php 
     $heroSlides = [];
     if (!$storeNotFound && $published && $page === 'home' && !empty($brand['show_home_hero_banner'] ?? 1)) {
@@ -2201,9 +2455,21 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
     }
     $heroAutoplay = !empty($brand['home_hero_autoplay'] ?? 1);
     $heroSpeed = max(1500, min(15000, (int)($brand['home_hero_autoplay_speed'] ?? 4000)));
+    $heroSizeMode = (string)($brand['home_hero_banner_size'] ?? 'auto');
+    $heroPresetHeights = ['small' => 220, 'medium' => 360, 'large' => 500, 'xl_768' => 768];
+    if ($heroSizeMode === 'ratio_25_1') {
+        $heroWrapStyle = '--ms-hero-ratio:2.5 / 1;--ms-hero-height:auto;--ms-hero-mobile-height:auto;';
+    } else {
+        $heroHeightPx = $heroSizeMode === 'auto'
+            ? 0
+            : ($heroPresetHeights[$heroSizeMode] ?? max(120, min(800, (int)($brand['home_hero_banner_height'] ?? 360))));
+        $heroWrapStyle = $heroHeightPx > 0
+            ? '--ms-hero-height:' . $heroHeightPx . 'px;--ms-hero-mobile-height:' . max(110, (int)round($heroHeightPx * 0.56)) . 'px;'
+            : '';
+    }
     ?>
     <?php if (!empty($heroSlides)): ?>
-        <section class="ms-hero-slider-wrap" id="msHeroSlider" data-autoplay="<?= $heroAutoplay ? '1' : '0' ?>" data-speed="<?= (int)$heroSpeed ?>">
+        <section class="ms-hero-slider-wrap" id="msHeroSlider" data-autoplay="<?= $heroAutoplay ? '1' : '0' ?>" data-speed="<?= (int)$heroSpeed ?>"<?= $heroWrapStyle !== '' ? ' style="' . $heroWrapStyle . '"' : '' ?>>
             <div class="ms-hero-slider-track" id="msHeroTrack">
                 <?php foreach ($heroSlides as $sIdx => $hSlide): ?>
                     <div class="ms-hero-slide<?= $sIdx === 0 ? ' is-active' : '' ?>" data-slide="<?= $sIdx ?>">
@@ -2249,8 +2515,23 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
             <?php if ($page === 'home'):
                 $q = trim((string) ($_GET['q'] ?? ''));
                 $catId = !empty($_GET['category_id']) ? (int) $_GET['category_id'] : null;
+                $submenuId = !empty($_GET['submenu_id']) ? (int) $_GET['submenu_id'] : null;
+                $activeSubmenuName = '';
+                if ($submenuId) {
+                    foreach (get_storefront_submenus($bid, true) as $smRow) {
+                        if ((int) $smRow['id'] === $submenuId) {
+                            $activeSubmenuName = (string) $smRow['name'];
+                            break;
+                        }
+                    }
+                }
                 $categories = get_categories('', 'active', $bid);
                 $products = get_products($q, $catId, 'active', '', $bid, '', true);
+                if ($submenuId) {
+                    $subProdIds = get_storefront_submenu_product_ids($bid, $submenuId);
+                    $subProdLookup = array_flip($subProdIds);
+                    $products = array_values(array_filter($products, static fn($p) => isset($subProdLookup[(int) ($p['id'] ?? 0)])));
+                }
 
                 if (!empty($brand['hide_out_of_stock'])) {
                     $products = array_values(array_filter($products, static fn($p) => (int) ($p['stock_quantity'] ?? 0) > 0));
@@ -2265,7 +2546,7 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
                 ?>
 
                 <?php foreach ($homeSections as $homeSec): ?>
-                <?php if ($homeSec === 'banner' && !empty($brand['show_banner']) && $q === '' && !$catId): ?>
+                <?php if ($homeSec === 'banner' && !empty($brand['show_banner']) && $q === '' && !$catId && !$submenuId): ?>
                     <?php if (!empty($brand['show_banner_section_name'])): ?>
                         <div id="msBannersSectionName" class="ms-sec-title"><?= e($brand['banner_section_name'] ?: 'Banners') ?></div>
                     <?php endif; ?>
@@ -2732,7 +3013,7 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
                         <?php endforeach; ?>
                     </div>
 
-                <?php elseif ($homeSec === 'trending' && !empty($brand['show_trending_items']) && $trendingProducts && $q === '' && !$catId): ?>
+                <?php elseif ($homeSec === 'trending' && !empty($brand['show_trending_items']) && $trendingProducts && $q === '' && !$catId && !$submenuId): ?>
                     <?php
                     $trendBg = !empty($brand['trending_bg_color']) && $brand['trending_bg_color'] !== '#ffffff' ? $brand['trending_bg_color'] : '';
                     $trendTxt = !empty($brand['trending_text_color']) && $brand['trending_text_color'] !== '#000000' ? $brand['trending_text_color'] : '';
@@ -2856,7 +3137,12 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
                     </div>
 
                 <?php elseif ($homeSec === 'item' && $brand['show_items']): ?>
-                    <div class="ms-sec-title"><?= $catId ? 'Category items' : e($brand['item_section_name'] ?: 'All Items') ?></div>
+                    <div class="ms-sec-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                        <span><?= $submenuId ? e($activeSubmenuName ?: 'Submenu items') : ($catId ? 'Category items' : e($brand['item_section_name'] ?: 'All Items')) ?></span>
+                        <?php if ($submenuId || $catId): ?>
+                            <a href="<?= e($homeUrl) ?>" style="font-size:12.5px;font-weight:600;color:var(--accent, #2563eb);text-decoration:none;">View All</a>
+                        <?php endif; ?>
+                    </div>
                     <?php if (!$products): ?>
                         <div class="ms-empty">No items to show.</div>
                     <?php else: ?>
