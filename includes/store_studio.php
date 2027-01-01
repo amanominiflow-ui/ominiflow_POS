@@ -135,8 +135,8 @@ function studio_cat_placeholder(): string {
         .st-ph-head { background: var(--st-header); color: var(--st-header-text); padding: 8px 14px 12px; border-radius: 0; }
         .st-ph-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
         .st-ph-brand-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-        .st-ph-logo { width: 26px; height: 26px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .st-ph-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .st-ph-logo { width: auto; min-width: 30px; max-width: 80px; height: 32px; border-radius: 6px; overflow: hidden; background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .st-ph-logo img { width: auto; height: 100%; max-width: 80px; object-fit: contain; display: block; border-radius: 6px; }
         .st-ph-name { font-weight: 800; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.05em; }
         .st-ph-avatar { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.45); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .st-ph-loc { font-size: .82em; opacity: .88; display: flex; align-items: center; gap: 3px; margin-bottom: 8px; }
