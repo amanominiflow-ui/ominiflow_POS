@@ -546,11 +546,11 @@ function studio_cat_placeholder(): string {
                                     $heroSizeHeight = (int)($brand['home_hero_banner_height'] ?? 360);
                                     $heroPresetMap = ['small' => 220, 'medium' => 360, 'large' => 500, 'xl_768' => 768];
                                     if ($heroSizePreset === 'ratio_25_1') {
-                                        $previewHeroImgStyle = 'width:100%;aspect-ratio:2.5/1;height:auto;object-fit:cover;display:block;';
+                                        $previewHeroImgStyle = 'width:100%;aspect-ratio:2.5/1;height:auto;object-fit:contain;background:#ffffff;display:block;';
                                     } else {
                                         $effectiveHeroH = $heroSizePreset === 'auto' ? 0 : ($heroPresetMap[$heroSizePreset] ?? $heroSizeHeight);
                                         $previewHeroImgStyle = $effectiveHeroH > 0
-                                            ? 'width:100%;height:' . max(70, (int)round($effectiveHeroH * 0.42)) . 'px;object-fit:cover;display:block;'
+                                            ? 'width:100%;height:' . max(70, (int)round($effectiveHeroH * 0.42)) . 'px;object-fit:contain;background:#ffffff;display:block;'
                                             : 'width:100%;height:auto;display:block;';
                                     }
                                     ?>
@@ -2059,12 +2059,14 @@ function applyHeroBannerSizePreview() {
         } else if (size === 'ratio_25_1') {
             img.style.height = 'auto';
             img.style.aspectRatio = '2.5 / 1';
-            img.style.objectFit = 'cover';
+            img.style.objectFit = 'contain';
+            img.style.background = '#ffffff';
         } else {
             const scaled = Math.max(70, Math.round(h * 0.42));
             img.style.aspectRatio = '';
             img.style.height = scaled + 'px';
-            img.style.objectFit = 'cover';
+            img.style.objectFit = 'contain';
+            img.style.background = '#ffffff';
         }
     });
 }

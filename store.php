@@ -2180,8 +2180,9 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
             height: var(--ms-hero-height, auto);
             aspect-ratio: var(--ms-hero-ratio, auto);
             display: block;
-            object-fit: cover;
+            object-fit: contain;
             object-position: center;
+            background: #ffffff;
             border: none;
             margin: 0;
             padding: 0;
