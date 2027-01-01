@@ -101,4 +101,19 @@ if ($action === 'toggle_bar') {
     exit;
 }
 
+if ($action === 'save_theme') {
+    $bg = normalize_hex_color((string) ($_POST['submenu_bg_color'] ?? '#ffffff'), '#ffffff');
+    $fg = normalize_hex_color((string) ($_POST['submenu_text_color'] ?? '#1e293b'), '#1e293b');
+    ensure_mobile_store_row($bid);
+    $db = get_db();
+    $db->prepare('UPDATE mobile_store_settings SET submenu_bg_color = :bg, submenu_text_color = :fg, updated_at = NOW() WHERE business_id = :bid')
+        ->execute(['bg' => $bg, 'fg' => $fg, 'bid' => $bid]);
+    echo json_encode([
+        'success' => true,
+        'submenu_bg_color' => $bg,
+        'submenu_text_color' => $fg,
+    ]);
+    exit;
+}
+
 echo json_encode(['success' => false, 'error' => 'Unknown action']);

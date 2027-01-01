@@ -2024,8 +2024,9 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
 
         /* Dynamic Navigation Submenus Bar (Below Search Bar) */
         .ms-submenus-nav {
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
+            background: var(--ms-submenu-bg, #ffffff);
+            color: var(--ms-submenu-fg, #1e293b);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.1);
             position: relative;
             z-index: 35;
         }
@@ -2053,7 +2054,7 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
             padding: 11px 10px;
             font-size: 13px;
             font-weight: 600;
-            color: #1e293b;
+            color: var(--ms-submenu-fg, #1e293b);
             text-decoration: none;
             white-space: nowrap;
             transition: color .2s ease;
@@ -2398,8 +2399,11 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
     $sfSubmenuTree = (!$storeNotFound && $published && !empty($brand['show_submenus'] ?? 1))
         ? get_storefront_submenu_tree($bid, true)
         : [];
-    if (!empty($sfSubmenuTree)): ?>
-        <nav class="ms-submenus-nav" aria-label="Store Submenus">
+    if (!empty($sfSubmenuTree)):
+        $smNavBg = (string) ($brand['submenu_bg_color'] ?? '#ffffff');
+        $smNavFg = (string) ($brand['submenu_text_color'] ?? '#1e293b');
+        ?>
+        <nav class="ms-submenus-nav" aria-label="Store Submenus" style="--ms-submenu-bg:<?= e($smNavBg) ?>;--ms-submenu-fg:<?= e($smNavFg) ?>;">
             <div class="ms-submenus-inner">
                 <?php foreach ($sfSubmenuTree as $sm):
                     $smId = (int) $sm['id'];

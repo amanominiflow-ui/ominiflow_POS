@@ -215,6 +215,8 @@ function ensure_online_store_schema(): void {
     add_schema_column_if_missing($db, 'mobile_store_settings', 'announcement_text', "TEXT NULL");
     add_schema_column_if_missing($db, 'mobile_store_settings', 'announcement_bg_color', "VARCHAR(16) NOT NULL DEFAULT '#000000'");
     add_schema_column_if_missing($db, 'mobile_store_settings', 'announcement_text_color', "VARCHAR(16) NOT NULL DEFAULT '#ffffff'");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'submenu_bg_color', "VARCHAR(16) NOT NULL DEFAULT '#ffffff'");
+    add_schema_column_if_missing($db, 'mobile_store_settings', 'submenu_text_color', "VARCHAR(16) NOT NULL DEFAULT '#1e293b'");
 
     $db->exec("
         CREATE TABLE IF NOT EXISTS `storefront_submenus` (
@@ -840,6 +842,8 @@ function get_mobile_store_settings(int $businessId): array {
             : 'Welcome to our store | PRODUCTS STARTING @ JUST RS. 29/- | FREE SHIPPING ON ORDERS ABOVE RS. 495/- | COD OPTION AVAILABLE ON ORDERS ABOVE RS. 295/- | EASY RETURN POLICY'),
         'announcement_bg_color' => normalize_hex_color((string) ($row['announcement_bg_color'] ?? '#000000'), '#000000'),
         'announcement_text_color' => normalize_hex_color((string) ($row['announcement_text_color'] ?? '#ffffff'), '#ffffff'),
+        'submenu_bg_color' => normalize_hex_color((string) ($row['submenu_bg_color'] ?? '#ffffff'), '#ffffff'),
+        'submenu_text_color' => normalize_hex_color((string) ($row['submenu_text_color'] ?? '#1e293b'), '#1e293b'),
 
         // Dynamic WhatsApp Business API Settings per Business
         'wa_api_url' => (string) ($row['wa_api_url'] ?? ''),
@@ -1134,6 +1138,8 @@ function save_mobile_store_settings(int $businessId, array $data, array $files =
             announcement_text = :anntxt,
             announcement_bg_color = :annbg,
             announcement_text_color = :annfg,
+            submenu_bg_color = :smbg,
+            submenu_text_color = :smfg,
             updated_at = NOW()
         WHERE business_id = :bid
     ')->execute([
@@ -1266,6 +1272,8 @@ function save_mobile_store_settings(int $businessId, array $data, array $files =
         'anntxt' => array_key_exists('announcement_text', $data) ? trim((string) $data['announcement_text']) : (string) ($current['announcement_text'] ?? ''),
         'annbg' => normalize_hex_color((string) ($data['announcement_bg_color'] ?? $current['announcement_bg_color'] ?? '#000000'), '#000000'),
         'annfg' => normalize_hex_color((string) ($data['announcement_text_color'] ?? $current['announcement_text_color'] ?? '#ffffff'), '#ffffff'),
+        'smbg' => normalize_hex_color((string) ($data['submenu_bg_color'] ?? $current['submenu_bg_color'] ?? '#ffffff'), '#ffffff'),
+        'smfg' => normalize_hex_color((string) ($data['submenu_text_color'] ?? $current['submenu_text_color'] ?? '#1e293b'), '#1e293b'),
         'bid' => $businessId,
     ]);
 

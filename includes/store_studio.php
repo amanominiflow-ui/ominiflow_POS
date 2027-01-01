@@ -33,6 +33,8 @@ $catJson = [];
 $studioSubmenus = get_storefront_submenus($bid, false);
 $studioSubmenuTree = get_storefront_submenu_tree($bid, true);
 $showSubmenusBar = !empty($brand['show_submenus'] ?? 1);
+$submenuBgColor = (string) ($brand['submenu_bg_color'] ?? '#ffffff');
+$submenuTextColor = (string) ($brand['submenu_text_color'] ?? '#1e293b');
 foreach ($builderCategories as $c) {
     $catJson[] = [
         'id' => (int) $c['id'],
@@ -510,12 +512,12 @@ function studio_cat_placeholder(): string {
                             </div>
                         </div>
 
-                        <div class="st-submenus-bar <?= $showSubmenusBar ? '' : 'is-hidden-bar' ?>" id="stSubmenuBar" onclick="openSubmenuModal(event)" title="Click to manage submenus">
+                        <div class="st-submenus-bar <?= $showSubmenusBar ? '' : 'is-hidden-bar' ?>" id="stSubmenuBar" onclick="openSubmenuModal(event)" title="Click to manage submenus &amp; navbar colors" style="background:<?= e($submenuBgColor) ?>;color:<?= e($submenuTextColor) ?>;">
                             <?php if (!$showSubmenusBar): ?>
                                 <span class="st-submenu-add-chip">Submenus Hidden (Click to Enable)</span>
                             <?php elseif (!empty($studioSubmenuTree)): ?>
                                 <?php foreach ($studioSubmenuTree as $sm): ?>
-                                    <span class="st-submenu-item">
+                                    <span class="st-submenu-item" style="color:<?= e($submenuTextColor) ?>;">
                                         <span><?= e((string)$sm['name']) ?></span>
                                         <?php if (!empty($sm['children'])): ?>
                                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -1413,6 +1415,26 @@ function studio_cat_placeholder(): string {
                                 </div>
                             </div>
 
+                            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:14px;">
+                                <div class="st-sec-title" style="margin-bottom:8px;">Submenu Navbar Color Theme</div>
+                                <div class="st-color-grid">
+                                    <div class="st-color-card">
+                                        <span>Navbar Bg Color</span>
+                                        <div class="st-color-row">
+                                            <input type="color" id="layoutSubmenuBgColor" name="submenu_bg_color" value="<?= e($submenuBgColor) ?>" oninput="syncSubmenuThemeInputs(this.value, null)">
+                                            <input type="text" class="st-input st-hex" id="layoutSubmenuBgHex" value="<?= e(strtoupper($submenuBgColor)) ?>" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){syncSubmenuThemeInputs(this.value, null)}">
+                                        </div>
+                                    </div>
+                                    <div class="st-color-card">
+                                        <span>Navbar Text Color</span>
+                                        <div class="st-color-row">
+                                            <input type="color" id="layoutSubmenuFgColor" name="submenu_text_color" value="<?= e($submenuTextColor) ?>" oninput="syncSubmenuThemeInputs(null, this.value)">
+                                            <input type="text" class="st-input st-hex" id="layoutSubmenuFgHex" value="<?= e(strtoupper($submenuTextColor)) ?>" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){syncSubmenuThemeInputs(null, this.value)}">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="st-hint" style="margin-top:10px">You can upload logo and customize theme colors in the <strong>Branding</strong> tab on the left.</div>
                         </div>
                     </div>
@@ -1452,6 +1474,23 @@ function studio_cat_placeholder(): string {
             <input type="checkbox" id="smShowBarToggle" <?= $showSubmenusBar ? 'checked' : '' ?> onchange="toggleSubmenuBarVisibility(this.checked)">
             <span style="font-weight:600;color:#0f172a;">Show submenus bar below search bar on storefront</span>
         </label>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+            <div>
+                <span style="display:block;font-size:11px;font-weight:600;color:#64748b;margin-bottom:5px;">Navbar Background Color</span>
+                <div class="st-color-row">
+                    <input type="color" id="smNavBgColor" value="<?= e($submenuBgColor) ?>" oninput="syncSubmenuThemeInputs(this.value, null)" onchange="saveSubmenuThemeColors()">
+                    <input type="text" class="st-input st-hex" id="smNavBgHex" value="<?= e(strtoupper($submenuBgColor)) ?>" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){syncSubmenuThemeInputs(this.value, null);saveSubmenuThemeColors()}">
+                </div>
+            </div>
+            <div>
+                <span style="display:block;font-size:11px;font-weight:600;color:#64748b;margin-bottom:5px;">Navbar Text Color</span>
+                <div class="st-color-row">
+                    <input type="color" id="smNavFgColor" value="<?= e($submenuTextColor) ?>" oninput="syncSubmenuThemeInputs(null, this.value)" onchange="saveSubmenuThemeColors()">
+                    <input type="text" class="st-input st-hex" id="smNavFgHex" value="<?= e(strtoupper($submenuTextColor)) ?>" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)){syncSubmenuThemeInputs(null, this.value);saveSubmenuThemeColors()}">
+                </div>
+            </div>
+        </div>
 
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
             <input type="hidden" id="smEditId" value="0">
@@ -2115,6 +2154,8 @@ if (STUDIO_MODE === 'page') {
 let STUDIO_SUBMENUS = <?= json_encode($studioSubmenus, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 let STUDIO_SUBMENU_TREE = <?= json_encode($studioSubmenuTree, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 let STUDIO_SHOW_SUBMENUS = <?= $showSubmenusBar ? 'true' : 'false' ?>;
+let STUDIO_SUBMENU_BG = <?= json_encode($submenuBgColor) ?>;
+let STUDIO_SUBMENU_FG = <?= json_encode($submenuTextColor) ?>;
 const SUBMENU_API_URL = <?= json_encode(asset('api/store_submenus.php')) ?>;
 const STUDIO_CSRF_TOKEN = <?= json_encode(function_exists('csrf_token') ? csrf_token() : '') ?>;
 
@@ -2142,6 +2183,8 @@ function renderSubmenuPreviewBar() {
     const bar = document.getElementById('stSubmenuBar');
     if (!bar) return;
     bar.classList.toggle('is-hidden-bar', !STUDIO_SHOW_SUBMENUS);
+    bar.style.background = STUDIO_SUBMENU_BG || '#ffffff';
+    bar.style.color = STUDIO_SUBMENU_FG || '#1e293b';
     if (!STUDIO_SHOW_SUBMENUS) {
         bar.innerHTML = '<span class="st-submenu-add-chip">Submenus Hidden (Click to Enable)</span>';
         return;
@@ -2153,9 +2196,36 @@ function renderSubmenuPreviewBar() {
     const itemsHtml = STUDIO_SUBMENU_TREE.map(sm => {
         const hasKids = Array.isArray(sm.children) && sm.children.length > 0;
         const chev = hasKids ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>' : '';
-        return `<span class="st-submenu-item"><span>${escapeSubHtml(sm.name)}</span>${chev}</span>`;
+        return `<span class="st-submenu-item" style="color:${escapeSubHtml(STUDIO_SUBMENU_FG || '#1e293b')};"><span>${escapeSubHtml(sm.name)}</span>${chev}</span>`;
     }).join('');
     bar.innerHTML = itemsHtml + '<span class="st-submenu-add-chip" style="margin-left:auto;">+ Edit</span>';
+}
+
+function syncSubmenuThemeInputs(bg, fg) {
+    if (bg) {
+        STUDIO_SUBMENU_BG = bg;
+        const up = bg.toUpperCase();
+        ['smNavBgColor', 'layoutSubmenuBgColor'].forEach(id => { const el = document.getElementById(id); if (el) el.value = bg; });
+        ['smNavBgHex', 'layoutSubmenuBgHex'].forEach(id => { const el = document.getElementById(id); if (el) el.value = up; });
+    }
+    if (fg) {
+        STUDIO_SUBMENU_FG = fg;
+        const up = fg.toUpperCase();
+        ['smNavFgColor', 'layoutSubmenuFgColor'].forEach(id => { const el = document.getElementById(id); if (el) el.value = fg; });
+        ['smNavFgHex', 'layoutSubmenuFgHex'].forEach(id => { const el = document.getElementById(id); if (el) el.value = up; });
+    }
+    renderSubmenuPreviewBar();
+}
+
+async function saveSubmenuThemeColors() {
+    const fd = new FormData();
+    fd.append('csrf_token', getStudioCsrf());
+    fd.append('action', 'save_theme');
+    fd.append('submenu_bg_color', STUDIO_SUBMENU_BG || '#ffffff');
+    fd.append('submenu_text_color', STUDIO_SUBMENU_FG || '#1e293b');
+    try {
+        await fetch(SUBMENU_API_URL, { method: 'POST', body: fd });
+    } catch (e) {}
 }
 
 function renderSubmenuModalData() {
