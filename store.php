@@ -2441,7 +2441,7 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
 
     <?php 
     $heroSlides = [];
-    if (!$storeNotFound && $published && $page === 'home' && !empty($brand['show_home_hero_banner'] ?? 1)) {
+    if (!$storeNotFound && $published && $page === 'home' && $activeSubmenuId === 0 && !empty($brand['show_home_hero_banner'] ?? 1)) {
         for ($hI = 1; $hI <= 5; $hI++) {
             $imgField = $hI === 1 ? 'home_hero_banner' : 'home_hero_banner_' . $hI;
             $linkField = $hI === 1 ? 'home_hero_banner_link' : 'home_hero_banner_link_' . $hI;
@@ -2990,7 +2990,7 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
                         </div>
                     </div>
 
-                <?php elseif ($homeSec === 'category' && $brand['show_categories'] && $categories && $q === ''): ?>
+                <?php elseif ($homeSec === 'category' && $brand['show_categories'] && $categories && $q === '' && !$submenuId): ?>
                     <div id="msCategories" class="ms-sec-title"><?= e($brand['category_section_name'] ?: 'All Categories') ?></div>
                     <div class="ms-cat-grid">
                         <?php foreach ($categories as $cat):
@@ -3137,7 +3137,7 @@ $cssVersion = (@filemtime(__DIR__ . '/assets/css/storefront.css') ?: 20) . '.' .
                         </div>
                     </div>
 
-                <?php elseif ($homeSec === 'item' && $brand['show_items']): ?>
+                <?php elseif ($homeSec === 'item' && ($brand['show_items'] || $submenuId)): ?>
                     <div class="ms-sec-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
                         <span><?= $submenuId ? e($activeSubmenuName ?: 'Submenu items') : ($catId ? 'Category items' : e($brand['item_section_name'] ?: 'All Items')) ?></span>
                         <?php if ($submenuId || $catId): ?>
